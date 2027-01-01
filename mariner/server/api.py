@@ -60,6 +60,7 @@ from mariner.server import (
     arrival,
     diagnostics,
     film,
+    growth,
     home_assistant,
     how_it_goes,
     layer_picture,
@@ -68,6 +69,7 @@ from mariner.server import (
     printer_access,
     provenance,
     robots,
+    supply,
     updating,
     waiting,
 )
@@ -92,6 +94,7 @@ from mariner.server.files import (
     resolve_in_files_directory,
     safe_filename,
     stays_in_files_directory,
+    told_version,
 )
 from mariner.server.fit import fits, misfit, screen_of, too_tall, vat_exceeded
 from mariner.server.printer_access import (
@@ -651,6 +654,8 @@ def print_status() -> Union[str, Response]:
         if print_status.state == PrinterState.CLOSED
         else None
     )
+    weakened = supply.shown()
+    not_growing = growth.shown()
     return jsonify(
         {
             "state": print_status.state.value,
@@ -660,6 +665,8 @@ def print_status() -> Union[str, Response]:
             "adhesion_check": adhesion.shown(print_status, selected_file),
             **({"only_watched": True} if links.only_watched() else {}),
             **({"last_seen": last_seen} if last_seen is not None else {}),
+            **({"supply": weakened} if weakened is not None else {}),
+            **({"not_growing": not_growing} if not_growing is not None else {}),
         }
     )
 
@@ -1093,8 +1100,13 @@ def delete_file() -> Union[str, Response]:
         _refuse_gone()
     if not (os.path.isfile(path) or os.path.islink(path)):
         abort(400)
+    # Which one was shown, for whoever chose it in a list: another may have
+    # taken its name since.
+    wanted = request.args.get("version")
     try:
         with _guard_for_this_request()(path):
+            if wanted is not None and wanted != told_version(os.lstat(path)):
+                _refuse_replaced()
             remove_entry(path)
     except FileInUse as error:
         _abort_file_in_use(error, replacing_it=False)
@@ -1144,7 +1156,7 @@ def _refuse_type() -> NoReturn:
     _refuse(
         "type_not_supported",
         "Kind Of File Not Taken",
-        f"This is not a file the printer can print. Meepearl takes: {kinds}.",
+        f"This is not a file the printer can print. It takes: {kinds}.",
     )
 
 
@@ -1163,6 +1175,16 @@ def _refuse_gone() -> NoReturn:
         "This file is no longer there: it was removed or renamed since the "
         "list was shown.",
         404,
+    )
+
+
+def _refuse_replaced() -> NoReturn:
+    _refuse(
+        "file_replaced",
+        "File Replaced",
+        "Another file has taken this name since the list was shown: nothing "
+        "was deleted.",
+        409,
     )
 
 

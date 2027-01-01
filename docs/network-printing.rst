@@ -54,7 +54,8 @@ Configuring UVtools
    :Port: The port Meepearl listens on: ``5000`` on a packaged install, as
       set in ``/etc/meepearl/config.toml``, and ``5050`` when no
       configuration file sets one.
-   :Extensions: ``ctb;cbddlp;fdg;photon``
+   :Extensions: ``ctb;cbddlp;fdg;photon``, with ``;goo`` added for a printer that
+      Meepearl reaches by SDCP v3 (see :doc:`supported-printers`)
 
 4. Configure each operation as shown in the table below.
 5. Toggle **Status** to **Enabled** and click **Save**.

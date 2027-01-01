@@ -137,8 +137,8 @@ faire une pause, une seule fois, dans les supports, pour que vous alliez voir.
    :alt: La page demande si l'impression tient au plateau, avec les boutons Reprendre et Arrêter
    :width: 300px
 
-C'est pour les fichiers ``.ctb``, et Meepearl ne fait pas de pause là où il ne peut pas
-être sûr d'être dans les supports.
+C'est pour les fichiers ``.ctb`` et ``.goo``, et Meepearl ne fait pas de pause là où il ne
+peut pas être sûr d'être dans les supports.
 
 Finir une impression à l'heure voulue
 -------------------------------------
@@ -241,8 +241,8 @@ Ce qui s'est déposé dans les coins n'est pas atteint : remuez-le à la main, 
 en plastique.
 
 Pour le faire avant chaque impression, cochez **Remuer d'abord la résine** dans la question
-avant une impression, ou **Remuer la résine avant chaque impression** dans les réglages,
-onglet **Imprimante**. Voir :ref:`help-stir-first`.
+avant une impression, ou **Remuer la résine avant d'imprimer** dans les réglages, onglet
+**Imprimante**, qui peut aussi ne le faire que si la résine a reposé tant d'heures. Voir :ref:`help-stir-first`.
 
 Si la résine est restée dans la cuve des semaines ou des mois :
 
@@ -291,7 +291,9 @@ Ranger les fichiers
 2. Appuyez sur un fichier pour voir son image et ses détails.
 3. Le menu ``⋯`` de sa fenêtre contient **Renommer ou déplacer** et **Supprimer**. Un fichier supprimé
    ne peut pas être récupéré.
-4. Le menu ``⋯`` de la page contient **Nouveau dossier**.
+4. Le menu ``⋯`` de la page contient **Nouveau dossier**, et **Faire de la place**, qui liste
+   les fichiers déjà imprimés pour que vous choisissiez lesquels supprimer (voir
+   :ref:`help-make-room`).
 
 .. figure:: ../_static/screens/files.fr.webp
    :alt: La page des fichiers : un dossier et quatre fichiers, chacun avec son image, sa durée et sa taille
@@ -368,6 +370,7 @@ plus.
 
 Avec un iPhone et sans Home Assistant, l'imprimante peut être montrée dans Maison, d'Apple, qui en
 dit moins : voir :doc:`homekit`. Pour d'autres programmes, voir :doc:`mqtt`.
+Pour regarder une impression depuis une application du téléphone, voir :doc:`mobile-apps`.
 Pour qu'un robot ouvre le capot ou retire le plateau, voir :doc:`robots`.
 
 .. figure:: ../_static/screens/settings-equipment.fr.webp

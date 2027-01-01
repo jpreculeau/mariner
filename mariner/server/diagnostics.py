@@ -93,7 +93,7 @@ def _read(path: Path) -> Optional[str]:
         return None
 
 
-def _under_voltage() -> Optional[bool]:
+def under_voltage() -> Optional[bool]:
     """Whether the supply is under voltage now, if this computer says."""
     try:
         sensors = sorted(_HWMON.glob("hwmon*"))
@@ -122,7 +122,7 @@ def _computer() -> Dict[str, Any]:
         "system": _words(pretty.group(1) if pretty else None),
         "kernel": _words(platform.release()),
         "python": platform.python_version(),
-        "under_voltage": _under_voltage(),
+        "under_voltage": under_voltage(),
     }
 
 

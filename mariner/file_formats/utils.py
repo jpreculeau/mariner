@@ -5,6 +5,7 @@ from mariner.file_formats import SlicedModelFile
 from mariner.file_formats.ctb import CTBFile
 from mariner.file_formats.cbddlp import CBDDLPFile
 from mariner.file_formats.fdg import FDGFile
+from mariner.file_formats.goo import GooFile
 from mariner.file_formats.photon import PhotonFile
 from mariner.file_formats.sl1 import SL1File
 from mariner.file_formats.ctb_encrypted import check_encrypted
@@ -18,6 +19,7 @@ EXTENSION_TO_FILE_FORMAT: Mapping[str, Type[SlicedModelFile]] = {
     ".cbddlp": CBDDLPFile,
     ".fdg": FDGFile,
     ".photon": PhotonFile,
+    ".goo": GooFile,
     ".sl1": SL1File,
     # The same, sliced for the SL1S.
     ".sl1s": SL1File,

@@ -154,7 +154,7 @@ describe("errorText", () => {
   describe("a kind of file the printer does not take", () => {
     const refused = new ApiError(
       400,
-      "This is not a file the printer can print. Meepearl takes: .ctb, .fdg.",
+      "This is not a file the printer can print. It takes: .ctb, .fdg.",
       "type_not_supported",
     );
     const told = document.createElement("meta");
@@ -165,7 +165,7 @@ describe("errorText", () => {
       document.head.appendChild(told);
       try {
         expect(errorText(refused, t("fr"), "fr")).toBe(
-          "Ce n'est pas un fichier que l'imprimante sait imprimer. Meepearl accepte\u00a0: .ctb, .fdg.",
+          "Ce n'est pas un fichier que l'imprimante sait imprimer. Elle accepte\u00a0: .ctb, .fdg.",
         );
       } finally {
         told.remove();

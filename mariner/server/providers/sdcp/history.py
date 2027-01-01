@@ -19,6 +19,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from mariner import config
 from mariner.server import home_assistant, resins, state
+from mariner.server.files import KeptVersion, resolve_in_files_directory, version_of
 from mariner.server.printed_files import (
     COMPLETED,
     STOPPED,
@@ -97,6 +98,12 @@ TEMPERATURE: str = "Temperature"
 SLICED_FOR_SECS: str = "SlicedForSecs"
 PAUSED: str = "Paused"
 FIRST_LAYERS: int = 3
+
+# Where a task keeps which file it was when the print began: its size and its
+# date. Not there if the print was first seen further than its first layers:
+# the file may have been replaced since it began.
+VERSION: str = "Version"
+
 # By more seconds than this, the clock was put right.
 CLOCK_PUT_RIGHT: float = 30.0
 
@@ -240,6 +247,9 @@ class HistoryStore:
                 begin_time=int(time.time()),
                 total_layer=total_layer,
             )
+            version = _version_now(filename)
+            if version is not None:
+                record.extra[VERSION] = [*version]
             self._tasks.insert(0, record)
             self._clock = time.time() - time.monotonic()
             self._trim()
@@ -272,6 +282,8 @@ class HistoryStore:
             # the first time, or that it is at its last layer.
             at_once = False
             if layer > task.already_print_layer:
+                if not task.already_print_layer and layer > FIRST_LAYERS:
+                    task.extra.pop(VERSION, None)
                 at_once = not task.already_print_layer or 0 < total_layer <= layer
                 task.already_print_layer = layer
             if screen is not None:
@@ -467,6 +479,15 @@ class HistoryStore:
         with self._lock:
             return replace(self._tasks[0]) if self._tasks else None
 
+    def last_seen_at(self) -> Optional[int]:
+        """When the newest print ended, or was last seen if it has not, in
+        seconds since 1970. One that a power cut left open is not under way."""
+        with self._lock:
+            if not self._tasks:
+                return None
+            task = self._tasks[0]
+            return task.end_time or _seen_at(task, task.begin_time)
+
     def finished_tasks(self) -> List[TaskRecord]:
         """Copies of the tasks that have ended, newest first."""
         with self._lock:
@@ -476,6 +497,12 @@ class HistoryStore:
         """How often each file was printed, the one printed last first."""
         with self._lock:
             return self._printed.newest_first()
+
+    def completed_versions(self) -> Dict[str, KeptVersion]:
+        """Which file it was, by its size and its date, that was last printed
+        to its end under each name, where that is known."""
+        with self._lock:
+            return self._printed.completed_versions()
 
     def is_wear_known(self) -> bool:
         """Whether what is counted there is all there was to read."""
@@ -820,7 +847,28 @@ def outcome_of(task: TaskRecord) -> str:
 
 
 def _ended(task: TaskRecord) -> Ended:
-    return Ended(task.filename, outcome_of(task), task.end_time, kept_resin_name(task))
+    return Ended(
+        task.filename,
+        outcome_of(task),
+        task.end_time,
+        kept_resin_name(task),
+        _kept_version(task),
+    )
+
+
+def _version_now(filename: str) -> Optional[KeptVersion]:
+    path = resolve_in_files_directory(filename)
+    try:
+        return version_of(path.stat()) if path is not None else None
+    except OSError:
+        return None
+
+
+def _kept_version(task: TaskRecord) -> Optional[KeptVersion]:
+    kept = task.extra.get(VERSION)
+    if isinstance(kept, list) and len(kept) == 2 and all(type(n) is int for n in kept):
+        return (kept[0], kept[1])
+    return None
 
 
 def _done(task: TaskRecord) -> Done:

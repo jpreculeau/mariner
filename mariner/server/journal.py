@@ -45,6 +45,8 @@ WHATS = (
     "passkey_signed_in",
     "passkey_refused",
     "passkey_copied",
+    "app_key_given",
+    "app_key_removed",
     "passkeys_only_on",
     "passkeys_only_off",
     # Noted by the commands of a terminal (``meepearl reset-password``...).

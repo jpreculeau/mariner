@@ -9,6 +9,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Help } from "@/components/Help";
 import { AppNav } from "@/components/AppNav";
+import { AppRequests } from "@/components/AppRequests";
 import { UploadProvider } from "@/components/UploadProvider";
 import { UploadStatus } from "@/components/UploadStatus";
 import { LanguageProvider, useI18n } from "@/lib/i18n";
@@ -89,6 +90,7 @@ function Page() {
         {t("app.skipToContent")}
       </a>
       <AppNav />
+      <AppRequests />
       <UploadStatus />
       <main
         id="content"

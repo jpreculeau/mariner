@@ -16,6 +16,9 @@ export const PRINTED_FILES = ["files", { printed: true }];
 /** The same. */
 export const RECEIVED_FILE = ["files", { received: true }];
 
+/** The same. */
+export const TIDYING = ["files", { tidying: true }];
+
 /** For how long the last print is what the dashboard shows first. */
 const JUST_ENDED_SECS = 12 * 3600;
 

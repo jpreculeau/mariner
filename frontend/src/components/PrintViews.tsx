@@ -4,7 +4,7 @@ import { useCameraPicture, usePictureUrl } from "@/hooks/use-camera-picture";
 import { useCameras } from "@/hooks/use-cameras";
 import { api, ApiError, type CameraNow } from "@/lib/api";
 import { WhatToDo } from "@/components/WhatToDo";
-import { PROBLEMS } from "@/lib/cameras";
+import { PICTURES, PROBLEMS } from "@/lib/cameras";
 import { formatMoment, useI18n } from "@/lib/i18n";
 import { formatCount } from "@/lib/i18n/core";
 import { remember, remembered } from "@/lib/storage";
@@ -184,7 +184,7 @@ export function PrintViews({ fileName, layer }: PrintViewsProps) {
       draw: (large: boolean) => <CameraView camera={camera} large={large} />,
     })),
     // Only the layers of these are read.
-    ...(fileName.toLowerCase().endsWith(".ctb")
+    ...(/\.(ctb|goo)$/i.test(fileName)
       ? [
           {
             id: "layer",
@@ -200,7 +200,7 @@ export function PrintViews({ fileName, layer }: PrintViewsProps) {
   const main = views.find(({ id }) => id === chosen) ?? views[0];
 
   return (
-    <section aria-label={t("views.title")} className="card p-3">
+    <section id={PICTURES} aria-label={t("views.title")} className="card p-3">
       <div key={main.id}>{main.draw(true)}</div>
       {views.length > 1 && (
         // All of them, the large one too: none moves under the finger, and

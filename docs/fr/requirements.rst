@@ -93,9 +93,9 @@ Le Raspberry Pi peut être alimenté de trois façons, jamais deux à la fois :
 * le 5 V de la carte contrôleur de l'imprimante, avec un Raspberry Pi Zero W ou Zero
   2 W seulement. C'est une alimentation de moins, mais une carte contrôleur `donnerait
   environ 500 mA <https://github.com/rudetrooper/Octoprint-Chituboard>`_, ce qui
-  laisse peu de marge, surtout avec une caméra. Dans les réglages, la section
-  **Diagnostic** dit quand le Raspberry Pi est en sous-tension : regardez-la pendant
-  une impression. Éteindre l'imprimante éteint alors aussitôt le Raspberry Pi :
+  laisse peu de marge, surtout avec une caméra. La page d'accueil le dit si le
+  Raspberry Pi est en sous-tension pendant une impression (voir
+  :ref:`help-under-voltage`). Éteindre l'imprimante éteint alors aussitôt le Raspberry Pi :
   attendez la fin d'un envoi de fichier ou d'une mise à jour.
 
 Voir :doc:`hardware-setup` pour savoir où la brancher.

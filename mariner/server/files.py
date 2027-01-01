@@ -60,6 +60,25 @@ SDCP_SCRATCH_DIRNAME = ".sdcp_uploads"
 # The size of a file and when it was last changed.
 Version = Tuple[int, int]
 
+
+# The size of a file and when it was last changed, in even seconds.
+KeptVersion = Tuple[int, int]
+
+
+def version_of(status: os.stat_result) -> KeptVersion:
+    """The version of a file, to be kept and found again after a restart.
+
+    Its date is that of a FAT drive, which has it to two seconds: finer until
+    the drive is taken out, it would be another one the next time.
+    """
+    return (status.st_size, status.st_mtime_ns // (2 * 10**9) * 2)
+
+
+def told_version(status: os.stat_result) -> str:
+    """The same for the page, which only gives it back."""
+    return "-".join(map(str, version_of(status)))
+
+
 # The files Meepearl put in place itself since it started, for those that came
 # another way to be told from them (see ``dropped``).
 _stored: Dict[str, Version] = {}

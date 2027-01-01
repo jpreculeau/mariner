@@ -77,13 +77,20 @@ the last one went. The page refreshes every 5 seconds. Until the first answer it
 
   Below them, or beside them on a computer, the print in pictures: what each of your cameras
   sees (see :doc:`cameras`), and the **Layer** being printed, as the printer's screen lights it
-  (``.ctb`` files only). One picture is large, with all of them in small below it: press one to
+  (``.ctb`` and ``.goo`` files only). One picture is large, with all of them in small below it: press one to
   enlarge it; the browser remembers your choice. A layer that is too complex is not drawn, and
   the page says that it cannot be shown.
 * **Paused**: the same without the end time, and **Resume** in place of **Pause**. The page
   says **Print resumed**.
 * If the print is due to pause for a check that it holds on the plate (see `Checking that a
   print holds`_), a line under the figures says where that stands.
+* **The camera sees nothing growing under the plate**: when that was noticed, and a link, **See
+  the pictures**, to what your cameras see now. The print goes on: go and see it. **Seen** puts
+  this away; the next print does too. Off until you choose a camera for it, blind to the first
+  45 mm of a print, and not tried on a real one yet: see :ref:`help-not-growing`.
+* **The power supply of Meepearl's computer weakened during this print**, or, once it is
+  over, during the last one: when, how many times, and what to do. **Understood** puts it away
+  for that print; the next print does too. The print is neither paused nor stopped. See :ref:`help-under-voltage`.
 * **Offline**: the page says **Printer not answering**. Check that the printer is switched on,
   and connected by its cable or the network. **See the diagnostics** shows what Meepearl last
   heard from it.
@@ -240,6 +247,7 @@ Stirring the resin before a print
 For a printer reached by its cable, and only from the local network, the question before a
 print has the box **Stir the resin first**, with a number of minutes. It is ticked if the
 settings say so (see `Settings: Prints`_), and what you change here applies to this print only.
+Where Meepearl can tell, the question also says how long the resin has stood.
 
 * The plate stirs the resin, touching the film only once at the start, then the print starts by
   itself. The home page says **The resin is being stirred** and what is printed next. The end
@@ -254,6 +262,18 @@ settings say so (see `Settings: Prints`_), and what you change here applies to t
 * The resin is never stirred for a print started from the printer's own screen, from a slicer
   or from the Internet: from there, a print that waits for the resin to be stirred can only be
   given up.
+
+If the settings say **Only when the resin has stood for long enough**, the box is ticked once
+that many hours have gone by since the last print, however it ended, or since the plate last
+stirred the resin to the end. Meepearl does not know what you do by hand, such as stirring,
+pouring in another resin or changing the vat. The time is counted when the question is asked:
+for a print set for much later, tick the box yourself.
+
+The box is ticked as well where Meepearl cannot tell: nothing printed nor stirred yet, no print
+history kept (see :doc:`configuration`), or a clock that may be wrong. A Raspberry Pi without a
+battery for its clock loses the time when its power goes; until it has set it again from the
+Internet, the box is ticked before each print. Only ``systemd-timesyncd``, which Raspberry Pi OS
+uses, tells Meepearl that the clock was set: with another time service, the box is always ticked.
 
 What you confirm before a print holds for the stirring too: the plate is empty, and nothing
 hard is in the vat. This has not been tried on a real printer yet: run it once from the home
@@ -329,7 +349,7 @@ The files
    :width: 300px
 
 .. figure:: /_static/screens/files-menu.en.webp
-   :alt: The menu of the page of the files, open: Calibration, New folder and Show hidden files
+   :alt: The menu of the page of the files, open: Calibration, New folder, Make room and Show hidden files
    :width: 300px
 
 The page is headed **Files**; inside a folder, the name of the folder is under the title.
@@ -390,6 +410,33 @@ answer, the page cannot tell whether it is printing that file, and asks first (*
 answering**): **Replace anyway** goes ahead, **Cancel** keeps the file in place. Go ahead only
 if the printer is switched off: if it is printing the file, the print is ruined. A printer that
 Meepearl sends the file to prints from its own memory: the page does not ask.
+
+.. _help-make-room:
+
+Making room
+~~~~~~~~~~~
+
+When less than a tenth of the drive is free, or less than 1 GB on a drive larger than 10 GB,
+the page says **Little room is left on the drive.**, with the button **Make room**. The same
+entry is in the menu ``⋯`` at any time, under **All**.
+
+The window lists the files printed to their end at least once, the one printed longest ago
+first, each with its size, the date of its last print and how many times it was printed. If
+room is short, those printed longest ago are ticked already, until enough would be free;
+otherwise none is. Tick and untick as you like: the window says what that frees. **Remove 3
+files** removes those that are ticked, without another question. A file that is removed cannot
+be recovered; its prints stay in the history. **Stop**, while they are being removed, keeps
+those that are left.
+
+Meepearl never removes a file by itself. These are left out of the list: a file sliced or sent
+again since it was printed to its end, the file the printer prints or has selected, the one
+that waits to be printed, one that is still being copied, and links. Meepearl knows only the
+prints it counted (see above); delete the others by hand. A file printed before this list
+existed is in it once it has been printed again.
+
+If a file cannot be removed, the window says which one and why. If the printer does not answer,
+the page asks first, once for all the files that are left: **Delete anyway** goes ahead, only
+if the printer is off.
 
 .. _help-test-pieces:
 
@@ -494,15 +541,15 @@ so: the vat will need topping up along the way. The print can be started as usua
 A file is also checked when it arrives, from the page, from a slicer or through the
 :doc:`shared folder <network-folder>`. The window says if it is taller than the printer can
 print, provided the size of the printer is known. Then, while nothing is printing, Meepearl
-reads the file itself: it looks for a part that was never
-written, a damaged layer and an empty layer between two others. It reads 16 layers in full,
-spread from the first to the last, and every layer that takes up next to no room. In an
-``.sl1`` file, the parts are checked for damage, but empty layers are not looked for. In a
-``.cbddlp``, ``.fdg`` or ``.photon`` file, and in an encrypted ``.ctb`` whose layers cannot be
-read, only parts never written are looked for. Not all damage is found: a file with no warning
-may still be bad. Nothing is refused: you decide. What was found is not kept when Meepearl
-stops: it reads the file again when you open it. With Home Assistant, a message can tell you
-that a file needs a look: see :doc:`home-assistant`.
+reads the file itself: it looks for a part that was never written, a damaged layer and an
+empty layer between two others. It reads 16 layers in full, spread from the first to the last,
+and every layer that takes up next to no room. In an ``.sl1`` file, the parts are checked for
+damage, but empty layers are not looked for. In a ``.goo`` file, every layer is read and
+checked for damage. In a ``.cbddlp``, ``.fdg`` or ``.photon`` file, and in an encrypted
+``.ctb`` whose layers cannot be read, only parts never written are looked for. Not all damage
+is found: a file with no warning may still be bad. Nothing is refused: you decide. What was
+found is not kept when Meepearl stops: it reads the file again when you open it. With Home
+Assistant, a message can tell you that a file needs a look: see :doc:`home-assistant`.
 
 **Delete** asks first: **Delete this file?** The file is deleted for good. **Delete the file**
 does it, and the page says **benchy.ctb deleted**; **Cancel** keeps the file. A file being
@@ -536,10 +583,11 @@ print in the question before it.
   missing or have come off, press **Stop**. The print stays paused
   until you decide, and Meepearl does not pause it again.
 
-This applies to prints started through Meepearl: from this page or, with the setting on, from a
-slicer. A print started on the printer's own screen is not paused, nor is a file other than
-``.ctb``. Nothing is paused either if Meepearl restarts in the meantime, if the printer stops
-answering for half a minute or more before the pause, or if ``[follow] enabled`` is ``false``.
+This applies to prints started through Meepearl: from this page or, with the setting on, from
+a slicer. A print started on the printer's own screen is not paused, nor is a file other than
+``.ctb`` or ``.goo``. Nothing is paused either if Meepearl restarts in the meantime, if the
+printer stops answering for half a minute or more before the pause, or if ``[follow] enabled``
+is ``false``.
 
 .. _help-history:
 
@@ -685,8 +733,13 @@ Settings: Prints
 In the tab **Printer**. A first box, **Pause to check that the print holds on the plate**,
 unticked by default: see `Checking that a print holds`_.
 
-For a printer reached by its cable, a second box, **Stir the resin before each print**, with a
-number of minutes, also unticked by default: see `Stirring the resin before a print`_.
+For a printer reached by its cable, a second box, **Stir the resin before printing**, with a
+number of minutes, also unticked by default. Once it is ticked, **When** has two choices:
+
+* **Before each print**, the default;
+* **Only when the resin has stood for long enough**, with a number of hours, 12 to begin with.
+
+See `Stirring the resin before a print`_.
 
 .. _help-settings-home-assistant:
 
@@ -725,6 +778,17 @@ In the tab **Equipment**. Optional: shows the printer in the Home app of an iPho
 which can then tell you that a print is over or that the printer needs you. Press **Show it in
 Home**, and type the code shown into the iPhone. **Remove from Home** undoes it, after a
 question if a phone is paired. See :doc:`homekit`.
+
+.. _help-settings-apps:
+
+Settings: Follow in a mobile app
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+In the tab **Equipment**. Optional: answers applications made for OctoPrint, such as OctoApp and
+OctoPod, which can then follow a print, and pause, resume or stop it. The address to give them
+shows there, with the applications that have a key and a button to take each back. One that asks to
+be let in shows at the top of the page, whichever is open: **Refuse** or **Allow**. See
+:doc:`mobile-apps`.
 
 .. _help-settings-mqtt:
 
@@ -768,7 +832,9 @@ sees now and a button to remove it. To add one, choose where it is, on the netwo
 ribbon connector of the Raspberry Pi**, fill in **Name of the camera** and **Address of the
 picture**, or **Number of the camera**, and press **Add this camera**. Below, **Timelapse of
 the prints** makes a video of each print: choose the **Camera of the timelapse**, and press
-**Save the timelapse**. From the Internet none of this can be changed. See :doc:`cameras`.
+**Save the timelapse**. **Warning when a print no longer grows** has one of them watch the
+prints: choose the **Camera that watches the prints**, and press **Save the watching camera**;
+below, the page says whether the print under way is compared with its first picture. From the Internet none of this can be changed. See :doc:`cameras`.
 
 .. _help-settings-resins:
 
@@ -946,8 +1012,8 @@ Settings: Diagnostics
 In the tab **Computer**. What Meepearl knows of the printer and of the computer it runs on, to
 see why the printer does not answer or refuses a file: the version of Meepearl; the model, the
 system and the power supply of the computer (**Under-voltage: use a power supply made for the
-Raspberry Pi.** or **No under-voltage right now**: this is the reading at that moment, and past
-drops are not recorded); the serial port and whether it opened; what the printer was last seen
+Raspberry Pi.** or **No under-voltage right now**: this is the reading at that moment; a drop
+during a print is told on the home page); the serial port and whether it opened; what the printer was last seen
 doing and its firmware; the free space on the drive that holds the files and in the folder
 where uploads wait. It ends with two tables, **Last exchanges with the printer** and **Last
 problems Meepearl noted**, or **None since Meepearl started.** A command sent without waiting

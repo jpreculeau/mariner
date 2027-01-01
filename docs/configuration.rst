@@ -93,7 +93,7 @@ Meepearl reads the files once, when it starts. After a change, restart it:
 A few settings can also be changed from Meepearl's own page once signed in
 (``printer_display_name``, ``printer_profile``, ``printer_link``,
 ``uvtools_enabled``,
-``sdcp_enabled``, ``assume_printer_off``, ``adhesion_check``, ``stir_before_print`` and ``printer_later``, which has the page
+``sdcp_enabled``, ``assume_printer_off``, ``adhesion_check``, ``stir_before_print``, ``stir_after_hours``, ``octoprint_enabled`` and ``printer_later``, which has the page
 no longer ask which printer this is), as
 :doc:`password-and-settings` explains. What is changed there is kept in the state folder and comes before the files. Of
 those, ``uvtools_enabled`` and ``sdcp_enabled`` are read when Meepearl starts:
@@ -352,6 +352,25 @@ Where the model of the printer is chosen in the page's settings (see :doc:`scree
      - not set: kept in the state folder
      - The file the history is kept in, where you want it elsewhere. Left out, it is kept with what Meepearl keeps from one start to the next (see ``[state] directory``).
 
+The [octoprint] section
+~~~~~~~~~~~~~~~~~~~~~~~
+
+Answers for the applications made for OctoPrint, so that they can follow a print: see :doc:`mobile-apps`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 16 60
+
+   * - Setting
+     - Default
+     - What it does
+   * - ``[octoprint] enabled``
+     - ``false``
+     - Whether Meepearl answers these applications. Changed from the page's settings, where it takes effect at once, what the page says comes first.
+   * - ``[octoprint] port``
+     - ``5001``
+     - The TCP port they are answered on, a whole number that no other part of Meepearl uses. It is over HTTPS where the page is. Anything else is passed over, 5001 is used, and the log says so.
+
 The [resin] section
 ~~~~~~~~~~~~~~~~~~~
 
@@ -409,6 +428,9 @@ The [plate] section
    * - ``[plate] stir_before_print``
      - ``0``
      - For how many minutes the plate stirs the resin before a print started from the page, up to 30; ``0`` for not at all (see :ref:`help-stir-first`). Changed from the page's settings, what the page says comes first; the question that comes before a print can say otherwise for that one. Only on a printer reached by its cable. Anything else is passed over, and the log says so.
+   * - ``[plate] stir_after_hours``
+     - ``0``
+     - After how many hours of rest the resin is stirred before a print, up to 720; ``0`` for before each print. Counted since the last print or the last stirring by the plate; where that is not known, stirring is proposed. Of use only with ``stir_before_print`` (see :ref:`help-stir-first`). Changed from the page's settings, what the page says comes first. Anything else is passed over, and the log says so.
    * - ``[plate] stir_down_to_mm``
      - ``0.5``
      - How near the film the plate goes to stir the resin, in millimetres, from 0.5 to 3. Its speed was calculated for a plate of about 192 x 120 mm and usual resins: write more for a larger plate or a very thick resin. At 3 it does not go down slowly at all, for a printer that cannot; above 2.6, 3 is used. Above 0.5, the page no longer offers to go down to the film. Anything else is passed over, 3 is used, and the log says so.

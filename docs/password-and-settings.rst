@@ -622,7 +622,7 @@ command leaves a folder alone, it ends as failed (status 1, which matters only
 to scripts), even though everything else was done. Look in that folder. If
 Meepearl's files are there (``password``, ``one-time-code``, ``access-keys``,
 ``access-keys.unreadable``, ``access-keys-only``, ``session.key``, ``https-key.pem``,
-``home_assistant.json``, ``mqtt.json``, ``robots.json``, ``homekit.keys``, ``cameras.json``,
+``home_assistant.json``, ``mqtt.json``, ``robots.json``, ``homekit.keys``, ``app-keys.json``, ``cameras.json``,
 ``settings.json``), remove
 them by hand: they may hold a password or
 another secret. Other files there (``sign-ins``, ``signed-out.json``,
@@ -672,9 +672,10 @@ terminal:
    * - Pause to check that the print holds on the plate
      - Pauses each print started from Meepearl once, early on, in its
        supports: see :doc:`screens`. Off by default.
-   * - Stir the resin before each print
+   * - Stir the resin before printing
      - Has the plate stir the resin before each print started from the page, on
-       the local network, for as many minutes as you choose. Only on a printer
+       the local network, for as many minutes as you choose; or only when the
+       resin has stood for as many hours as you choose. Only on a printer
        reached by its cable. Off by default: see :ref:`help-stir-first`.
    * - UVtools
      - Serves the addresses UVtools sends files and commands to. Takes
@@ -755,7 +756,7 @@ What is in the file
 - the link to Home Assistant, without its token;
 - the link to MQTT, without its password;
 - the robots, without their keys;
-- the cameras, and the settings of the timelapse;
+- the cameras, the settings of the timelapse, and which camera watches the prints;
 - the history of prints, how often each file was printed, and the counts of what
   wears. A print that is not over is not in it, nor are the oldest ones when there
   are too many for one file. None of this is in the file when
@@ -868,6 +869,8 @@ resets everything they clear). The folder Meepearl reads holds:
   :doc:`home-assistant`): it is as secret as the password is;
 - ``homekit.json``: whether the printer is shown in Apple's Home, and ``homekit.keys``, what
   proves that an iPhone is paired (see :doc:`homekit`): as secret as the password is;
+- ``app-keys.json``: the applications that follow the prints, with a digest of the key of each
+  (see :doc:`mobile-apps`). Remove it to shut them all out;
 - ``mqtt.json``: the link to MQTT, with its password (see :doc:`mqtt`);
 - ``robots.json``: the robots, with their keys (see :doc:`robots`);
 - ``cameras.json``: the cameras (see :doc:`cameras`), with the password an
@@ -875,6 +878,8 @@ resets everything they clear). The folder Meepearl reads holds:
 - ``timelapse.json`` and the folder ``timelapse``: the camera chosen for the
   timelapse, the videos, and the pictures of those yet to be made (see
   :doc:`cameras`);
+- ``growth.json``: the camera that watches the prints; ``not_growing.json``: in which print it
+  saw nothing growing any more, and when, until the next print (see :ref:`help-not-growing`);
 - ``heating``: the switch of the heater that is to be switched off once the
   print is over. It is there only as long as there is one;
 - ``one-time-code``: the secret of the one-time code, with the last code
@@ -890,9 +895,12 @@ resets everything they clear). The folder Meepearl reads holds:
 - ``sdcp_history.json``: the prints shown to the slicer as past tasks and on the page;
 - ``waiting``: the name of the print that is set for later, or waits until it is
   warm enough or until the resin is stirred, if one does;
+- ``stirred``: when the plate last stirred the resin to the end;
 - ``resins.json``: the resins that were added, and which one is in the vat;
 - ``upkeep.json``: when the film, the screen and the filter were changed, after how much to
   be reminded, and how long the fan was on;
+- ``supply.json``: in which print the supply of the computer weakened, and when, until the next
+  print;
 - ``wear.json``: the layers printed, and for how long the screen was lit;
 - ``printed_files.json``: how often each file was printed, and how that went;
 - ``reset-seen``: which ``reset-password`` file of the card's first partition was

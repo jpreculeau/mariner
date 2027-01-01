@@ -134,8 +134,8 @@ in the supports, for you to go and look.
    :alt: The page asks whether the print holds on the plate, with the buttons Resume and Stop
    :width: 300px
 
-This is for ``.ctb`` files, and Meepearl does not pause where it cannot be sure that it is
-in the supports.
+This is for ``.ctb`` and ``.goo`` files, and Meepearl does not pause where it cannot be sure
+that it is in the supports.
 
 Have a print over when you want it
 ----------------------------------
@@ -234,7 +234,8 @@ its switch within reach.
 What has settled in the corners is not reached: stir that by hand, with a plastic scraper.
 
 To have it done before each print, tick **Stir the resin first** in the question
-before a print, or **Stir the resin before each print** in the settings, tab **Printer**. See
+before a print, or **Stir the resin before printing** in the settings, tab **Printer**, which can also
+do it only when the resin has stood for so many hours. See
 :ref:`help-stir-first`.
 
 If the resin stood in the vat for weeks or months:
@@ -282,7 +283,8 @@ Put the files in order
 2. Press a file to see its picture and its details.
 3. The menu ``⋯`` of its window has **Rename or move** and **Delete**. A deleted file
    cannot be recovered.
-4. The menu ``⋯`` of the page has **New folder**.
+4. The menu ``⋯`` of the page has **New folder**, and **Make room**: it lists the files
+   already printed, for you to choose which ones to remove (see :ref:`help-make-room`).
 
 .. figure:: /_static/screens/files.en.webp
    :alt: The page of the files: a folder and four files, each with its picture, its print time and its size
@@ -357,6 +359,7 @@ is over, stops by itself, waits for you, or when the printer no longer answers.
 
 With an iPhone and no Home Assistant, the printer can be shown in Apple's Home instead, which
 reports less: see :doc:`homekit`. For other programs, see :doc:`mqtt`.
+To look at a print from an application of the phone, see :doc:`mobile-apps`.
 To have a robot open the lid or take the plate off, see :doc:`robots`.
 
 .. figure:: /_static/screens/settings-equipment.en.webp

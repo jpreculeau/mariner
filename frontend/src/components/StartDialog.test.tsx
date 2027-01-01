@@ -132,6 +132,42 @@ describe("StartDialog", () => {
     await canStart();
   });
 
+  it.each([
+    [600, "less than an hour"],
+    [5.9 * 3600, "5\u00a0h"],
+    [3.5 * 86400, "3\u00a0days"],
+  ])("says how long the resin has stood: %d s", async (rested_secs, said) => {
+    vi.mocked(api.beforePrint).mockResolvedValue({
+      question: null,
+      later: null,
+      stir: { minutes: 0, setting_minutes: 10, rested_secs },
+    });
+    show();
+    const box = await screen.findByLabelText("Stir the resin first");
+    expect(box).not.toBeChecked();
+    expect(box).toHaveAccessibleDescription(
+      expect.stringContaining(`It has stood for ${said}.`),
+    );
+    // Ticked by hand, for as long as the settings say.
+    fireEvent.click(box);
+    await canStart();
+    fireEvent.click(yes());
+    await waitFor(() => expect(api.printerCommand).toHaveBeenCalled());
+    expect(vi.mocked(api.printerCommand).mock.lastCall?.[5]).toBe(10);
+  });
+
+  it("ticks the box where it is not known how long it has stood", async () => {
+    vi.mocked(api.beforePrint).mockResolvedValue({
+      question: null,
+      later: null,
+      stir: { minutes: 5, setting_minutes: 5, rested_secs: null },
+    });
+    show();
+    const box = await screen.findByLabelText("Stir the resin first");
+    expect(box).toBeChecked();
+    expect(screen.queryByText(/has stood/)).toBeNull();
+  });
+
   it("starts nothing while the resin is stirred for another print", async () => {
     const waits = waitsFor("busts/orc.ctb");
     vi.mocked(api.waiting).mockResolvedValue({

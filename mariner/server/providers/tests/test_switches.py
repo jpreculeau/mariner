@@ -28,9 +28,16 @@ class ProviderSwitchTest(TestCase):
     def test_a_provider_switched_off_is_not_started(self) -> None:
         with patch("mariner.config.get_uvtools_enabled", return_value=False), patch(
             "mariner.config.get_sdcp_enabled", return_value=False
-        ), patch.object(providers.UVToolsProvider, "start") as uvtools, patch.object(
+        ), patch(
+            "mariner.config.get_octoprint_enabled", return_value=False
+        ), patch.object(
+            providers.UVToolsProvider, "start"
+        ) as uvtools, patch.object(
             providers.SDCPProvider, "start"
-        ) as sdcp:
+        ) as sdcp, patch.object(
+            providers.OctoPrintProvider, "start"
+        ) as octoprint:
             providers.start_providers()
         uvtools.assert_not_called()
+        octoprint.assert_not_called()
         sdcp.assert_not_called()

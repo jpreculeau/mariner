@@ -46,6 +46,8 @@ All of this is refused from the Internet, even to someone who is signed in:
   confirmed (see :doc:`home-assistant`).
 - **The link to HomeKit** (``/api/homekit``): it shows the code that pairs an iPhone (see
   :doc:`homekit`).
+- **The applications that follow the prints** (``/api/apps``): it gives the keys that open a
+  port of its own, which answers the local network alone (see :doc:`mobile-apps`).
 - **The link to MQTT** (``/api/mqtt``): it too makes Meepearl talk to another computer
   (see :doc:`mqtt`).
 - **Setting a print for later**, or having it wait until it is warm: the printer would start

@@ -80,6 +80,44 @@ describe("Index", () => {
     expect(screen.queryByRole("link", { name: /files/i })).toBeNull();
   });
 
+  it("says that the supply weakened, during the print and after it", async () => {
+    const supply = {
+      id: "one",
+      file: "dragon.ctb",
+      times: 1,
+      at_least: false,
+      first_at: 1_767_268_800,
+      last_at: 1_767_268_800,
+    };
+    const status = vi
+      .spyOn(api, "printStatus")
+      .mockResolvedValue({ ...printing, supply });
+    const { unmount } = renderIndex();
+    expect(await screen.findByText(/weakened during this print/)).toBeVisible();
+    unmount();
+
+    status.mockResolvedValue({ ...printing, state: "IDLE", supply });
+    renderIndex();
+    expect(
+      await screen.findByText(/weakened during the last print/),
+    ).toBeVisible();
+  });
+
+  it("says that the camera sees nothing growing, and after the print too", async () => {
+    const not_growing = { id: "one", file: "dragon.ctb", since: 1_767_268_800 };
+    const status = vi
+      .spyOn(api, "printStatus")
+      .mockResolvedValue({ ...printing, not_growing });
+    const { unmount } = renderIndex();
+    expect(await screen.findByText(/^The camera sees nothing/)).toBeVisible();
+    expect(screen.getByRole("button", { name: /pause/i })).toBeVisible();
+    unmount();
+
+    status.mockResolvedValue({ ...printing, state: "IDLE", not_growing });
+    renderIndex();
+    expect(await screen.findByText(/during the last print$/)).toBeVisible();
+  });
+
   it("has nothing to press for a printer that is only watched", async () => {
     const status = vi
       .spyOn(api, "printStatus")

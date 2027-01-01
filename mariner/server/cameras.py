@@ -441,6 +441,23 @@ def _is_looked_at() -> bool:
     return looked_at is not None and time.monotonic() - looked_at <= LOOKED_WITHIN_SECS
 
 
+def _cameras_looked_at() -> List[Camera]:
+    """The cameras, for somebody who looks: pictures of them are taken."""
+    global _looked_at
+    there = cameras()
+    if there:
+        _looked_at = time.monotonic()
+        _somebody.set()
+    return there
+
+
+def latest() -> Optional[Shot]:
+    """What came of the last try with the first camera, for who looks at one
+    alone. Asking has another picture taken."""
+    there = _cameras_looked_at()
+    return _shots.get(there[0]["id"]) if there else None
+
+
 def _shoot(camera: Camera) -> Shot:
     picture, problem = None, None
     try:
@@ -513,11 +530,7 @@ def out_of_reach(error: OSError) -> Response:
 def watch() -> Response:
     """The cameras, and when the picture there is of each was taken. Asking
     has others taken."""
-    global _looked_at
-    there = cameras()
-    if there:
-        _looked_at = time.monotonic()
-        _somebody.set()
+    there = _cameras_looked_at()
     shown = []
     for camera in there:
         shot = _shots.get(camera["id"])

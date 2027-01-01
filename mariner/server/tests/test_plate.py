@@ -107,11 +107,13 @@ class PlateTest(TestCase):
         ):
             forget()
             self.addCleanup(forget)
+        self.stirred = Mock()
         self.printer = Board()
         self.board = ScriptedBoard(self.printer.reply)
         for replaced in (
             patch("mariner.config._get_config", return_value={}),
             patch("mariner.server.auth.let_in", return_value=True),
+            patch("mariner.server.plate.standing.was_stirred", self.stirred),
             patch("mariner.printer._shared_connection", self.board.connection()),
             patch("mariner.server.plate._LOOK_EVERY_SECS", 0.001),
             patch("mariner.server.plate._SHAKE_LOOK_SECS", 0.001),
@@ -172,6 +174,8 @@ class PlateTest(TestCase):
             expect(self.answer["moving"]["what"]).to_equal("stir")
             until(lambda: self.printer.told.count("15@300") > 1)
             self._stop()
+        # Not to the end.
+        expect(self.stirred.called).to_equal(False)
         # Low in the vat it vibrates, upwards, and little.
         expect(self.printer.told[:18]).to_equal(
             ["bottom", *RISES, "3@300"]
@@ -399,6 +403,7 @@ class PlateTest(TestCase):
         expect(self.printer.told[-1]).to_equal("15@300")
         expect(plate.shown()["ended"]).to_equal(None)
         expect(printer_access.plate_is_moving()).to_equal(False)
+        until(lambda: self.stirred.called)
         # Too late to stop it: what comes after it is not given up.
         said = self.client.post(
             "/api/plate/stop", json={"id": self.answer["moving"]["id"]}
@@ -440,6 +445,10 @@ class PlateTest(TestCase):
             until(lambda: len(self.printer.told) == 22)
             clock.monotonic.return_value = now + 61
             until(lambda: plate.shown()["moving"] is None, secs=2)
+        for thread in threading.enumerate():
+            if thread.name == "plate":
+                thread.join(2)
+        expect(self.stirred.called).to_equal(False)
 
     def test_the_heater_is_on_meanwhile_if_that_is_asked_for(self) -> None:
         for came_on in (True, False):

@@ -110,12 +110,23 @@ export const en = {
   "settings.sdcp.hint":
     "The network printing protocol of Lychee Slicer and ChiTuBox: discovery, files and commands on ports 3000 and 3030.",
   "settings.prints": "Prints",
-  "settings.stir": "Stir the resin before each print",
+  "settings.stir": "Stir the resin before printing",
   "settings.stir.hint":
     "The plate stirs it once you ask for the print, after the wait for the right temperature if there is one; the print starts after that. Only for prints started from this page, on the local network: you can choose otherwise for each one. Turn this on once you have watched it done from the home page.",
   "settings.adhesion": "Pause to check that the print holds on the plate",
   "settings.adhesion.hint":
     "Once, a few layers into the supports, so that no line is left on the model. The print then waits for you to resume or stop it. If Meepearl is not sure where the supports are, it does not pause. You can choose otherwise for each print when you start it from the page.",
+  "settings.stir.when": "When",
+  "settings.stir.each": "Before each print",
+  "settings.stir.rested": "Only when the resin has stood for long enough",
+  "settings.stir.rested.hint":
+    "Since the last print or the last stirring by the plate. If Meepearl cannot tell, it proposes to stir.",
+  "settings.stir.hours": "Stood for at least",
+  "settings.stir.hour": "{count} hour",
+  "settings.stir.count": "{count} hours",
+  "stir.stood.short": "It has stood for less than an hour.",
+  "stir.stood.hours": "It has stood for {count}\u00a0h.",
+  "stir.stood.days": "It has stood for {count}\u00a0days.",
   "stir.first": "Stir the resin first",
   "stir.first.hint":
     "With an empty plate, and nothing hard in the vat: the plate goes down to the film once.",
@@ -125,6 +136,19 @@ export const en = {
   "adhesion.paused": "Does the print hold on the plate?",
   "adhesion.paused.text":
     "Go and look: Meepearl paused it in the supports for that. If they hold everywhere, resume. If some are missing or have come off, stop: you save the resin and the time. The print stays paused until then.",
+  "supply.title.now":
+    "The power supply of Meepearl's computer weakened during this print",
+  "supply.title.last":
+    "The power supply of Meepearl's computer weakened during the last print",
+  "supply.once": "Once, at {time}.",
+  "supply.once.least": "At least once, at {time}.",
+  "supply.many": "{count} times, from {first} to {last}.",
+  "supply.many.least": "At least {count} times, from {first} to {last}.",
+  "supply.risk":
+    "If the computer goes off, the printer no longer has the file, and the print can fail.",
+  "supply.wait": "Leave the print to its end first.",
+  "supply.do":
+    "Use a power supply made for the Raspberry Pi. If the printer powers it, unplug what hangs on its USB port, such as a camera, or give it a supply of its own: never both at once.",
   "adhesion.searching":
     "Looking in the file for where to pause to check that the print holds.",
   "adhesion.planned":
@@ -300,6 +324,45 @@ export const en = {
     "The program that makes the video is missing. On the computer Meepearl runs on: sudo apt install ffmpeg",
   "timelapse.problem.no_video":
     "The video of a print could not be made. Its pictures are kept, and it is tried again when Meepearl starts again.",
+  "growth.title": "Warning when a print no longer grows",
+  "growth.intro":
+    "Optional, and not tried on a real print yet. From time to time, a camera looks whether something grows under the plate. If nothing seems to any more, the home page says so, and Home Assistant if it is linked. This is a warning, and it can be wrong: nothing is paused nor stopped. It says nothing of the first 45 mm, and does not watch a print lower than about 60 mm: for the beginning, choose the pause to check that the print holds.",
+  "growth.notFollowed":
+    "Meepearl does not follow the prints: the configuration file switched that off. None can be watched.",
+  "growth.camera": "Camera that watches the prints",
+  "growth.none": "No camera",
+  "growth.save": "Save the watching camera",
+  "growth.saved": "Saved. It counts from the next print.",
+  "growth.watching":
+    "The print under way is compared with its first picture. That does not mean that all is well.",
+  "growth.cannot": "The print cannot be watched just now.",
+  "growth.why.no_video_tool":
+    "The program that reads the pictures is missing. On the computer Meepearl runs on: sudo apt install ffmpeg",
+  "growth.why.late":
+    "It was under way already: the first picture is taken as a print begins.",
+  "growth.why.low":
+    "The plate was low when it began: the first picture is taken with the plate 60 mm up or more.",
+  "growth.why.no_height": "The printer does not say how high its plate is.",
+  "growth.why.no_lift":
+    "The camera gave no picture with the plate at the top of its lift.",
+  "growth.why.layers": "Meepearl cannot read the layers of its file.",
+  "growth.why.short":
+    "It is too low: nothing is concluded before 45 mm, nor without a few pictures after that.",
+  "growth.why.not_read":
+    "Meepearl's computer could not read the picture. It may be short of memory.",
+  "growth.why.dark": "There is too little light, or too little contrast.",
+  "growth.why.changed":
+    "The picture is too unlike the first one: another light, or a camera that moved.",
+  "growth.title.now": "The camera sees nothing growing under the plate",
+  "growth.title.last":
+    "The camera saw nothing growing under the plate during the last print",
+  "growth.since": "Noticed at {time}.",
+  "growth.do.now":
+    "The print goes on: Meepearl pauses and stops nothing for this. Go and see whether the model is still on the plate. The camera can be wrong.",
+  "growth.do.last":
+    "If the model came off, look for what is left of it in the vat before the next print.",
+  "growth.picture": "See the pictures",
+  "growth.seen": "Seen",
   "homekit.title": "HomeKit",
   "homekit.intro":
     "Show the printer in the Home application of an iPhone or an iPad. Home can then tell you that a print began or ended, and that the printer needs you. Nothing in Home can move or start the printer.",
@@ -323,6 +386,56 @@ export const en = {
   "homekit.remove.title": "Remove the printer from Home?",
   "homekit.remove.text":
     "The iPhone will no longer reach it. Then delete the accessory in Home too; the automations made there with it go as well.",
+  "apps.title": "Follow in a mobile app",
+  "apps.intro":
+    "See on a phone how the print goes, and pause, resume or stop it, with the application OctoApp or OctoPod. Both are made for OctoPrint, another program for 3D printers: Meepearl answers them the way OctoPrint does. No print can be started from them.",
+  "apps.localOnly": "The applications are set up from the local network alone.",
+  "apps.enabled": "Answer these applications",
+  "apps.address": "Address to give the application",
+  "apps.how":
+    "In the application, on the same network, add a printer at this address and ask for access. The question then shows at the top of this page.",
+  "apps.http":
+    "This page is not over HTTPS: the key of an application then travels unencrypted on your network.",
+  "apps.https": "The application has to accept the certificate of this page.",
+  "apps.problem.port_clash":
+    "Port {port} is already the one of another part of Meepearl. Choose another under [octoprint] in the file config.toml, then restart Meepearl.",
+  "apps.problem.port_in_use":
+    "Port {port} is taken by another program on this computer. Choose another under [octoprint] in the file config.toml, then restart Meepearl.",
+  "apps.problem.certificate":
+    "The certificate of the page cannot be read: the applications are not answered.",
+  "apps.problem.other":
+    "The applications cannot be answered just now; Meepearl's log says more.",
+  "apps.keys": "Applications with a key",
+  "apps.key.given": "Given on {date}.",
+  "apps.key.used": "Last used on {date}.",
+  "apps.key.unused": "Not used yet.",
+  "apps.key.remove": "Take back",
+  "apps.key.remove.named": "Take back the key of “{app}”",
+  "apps.key.remove.title": "Take back the key of “{app}”?",
+  "apps.key.remove.text":
+    "The application is shut out at once. To follow the prints again, it has to ask for another key.",
+  "apps.key.letIn": "Let in. It has yet to fetch its key.",
+  "apps.key.letIn.remove": "No longer let “{app}” in",
+  "apps.key.wanted": "If the application asks for a key",
+  "apps.key.name": "Name of the application",
+  "apps.key.make": "Make a key",
+  "apps.key.made": "Key to type in the application",
+  "apps.key.made.hint": "Copy it now: it is not shown again.",
+  "apps.key.made.done": "Done",
+  "apps.copy": "Copy",
+  "apps.copied": "Copied",
+  "apps.notCopied":
+    "The browser did not copy it. It is selected: copy it yourself.",
+  "apps.request": "“{app}” asks to follow your prints, from {address}",
+  "apps.request.above":
+    "“{app}” asks to follow your prints. Answer it at the top of the page.",
+  "apps.request.text":
+    "It would see the state of the printer, the names of the files and the camera, and could pause, resume or stop a print. Allow it only if you have just asked for it in the application.",
+  "apps.request.refuse": "Refuse",
+  "apps.request.allow": "Allow",
+  "apps.request.allowed": "“{app}” can follow your prints.",
+  "apps.request.refused":
+    "“{app}” was refused, and is not heard for an hour. By mistake? In the settings, switch the answers to these applications off, then on.",
   "mqtt.title": "MQTT",
   "mqtt.intro":
     "Tell an MQTT broker what the printer is doing, for openHAB, Node-RED, Matterbridge or Home Assistant. Meepearl only speaks there: nothing sent to the broker can move or start the printer.",
@@ -513,6 +626,8 @@ export const en = {
   "journal.passkeys_only_off": "Only access keys from the Internet: turned off",
   "journal.passkey_added": "Access key added",
   "journal.passkey_removed": "Access key removed",
+  "journal.app_key_given": "Key given to an application",
+  "journal.app_key_removed": "Key of an application taken back",
   "journal.password_reset_cli":
     "Password cleared from a terminal on the computer",
   "journal.code_reset_cli":
@@ -931,7 +1046,7 @@ export const en = {
   "printAgain.title": "Print again",
   "printAgain.all": "See them all",
   "prints.once": "Once",
-  "prints.times": "{count} times",
+  "prints.times": "{count}\u00a0times",
   "prints.last": "Last on {date}",
   "prints.changedSince":
     "The file was changed since: it may not print the same.",
@@ -1128,6 +1243,29 @@ export const en = {
   "files.newFolder.create": "Create",
   "files.newFolder.creating": "Creating…",
   "files.newFolder.created": "Folder created",
+
+  // Making room: files already printed, removed once somebody says so
+  "tidy.open": "Make room",
+  "tidy.short": "Little room is left on the drive.",
+  "tidy.title": "Make room on the drive",
+  "tidy.text":
+    "These files were printed to their end, the one printed longest ago first. A file that is removed cannot be recovered: only its prints stay in the history.",
+  "tidy.files": "Files already printed",
+  "tidy.none":
+    "Meepearl knows of no file here that was printed to its end. You can delete any other by hand: open it from the list, then its menu.",
+  "tidy.frees": "This frees {size}: {free} would then be free.",
+  "tidy.remove": "Remove files",
+  "tidy.remove.one": "Remove 1 file",
+  "tidy.remove.many": "Remove {count} files",
+  "tidy.removing": "Removing {number} of {count}…",
+  "tidy.stop": "Stop",
+  "tidy.removed.none": "No file was removed.",
+  "tidy.removed.one": "1 file removed: {size} freed.",
+  "tidy.removed.many": "{count} files removed: {size} freed.",
+  "tidy.failed": "Could not be removed",
+  "tidy.failed.which": "Could not be removed: {files}",
+  "tidy.printerOff":
+    "Your answer counts for all the files that are still to be removed.",
 
   // Calibration: objects to print. The same word in English and in French.
   "testPieces.open": "Calibration",
@@ -1492,6 +1630,8 @@ export const en = {
   "error.no_picture": "There is no picture from this camera just now.",
   "error.timelapse_not_valid":
     "The timelapse was not changed. Check the camera and the length.",
+  "error.growth_not_valid":
+    "The camera that watches the prints was not changed. Choose one that is in the list.",
   "error.no_timelapse": "There is no video of this print any more.",
   "error.equipment_not_set_up": "This is not set up in Meepearl's settings.",
   "error.equipment_not_valid": "Say whether it should be on or off.",
@@ -1587,9 +1727,11 @@ export const en = {
   "error.only_watched":
     "This printer is only watched: Meepearl shows what it does, and sends it nothing. Use its screen, or the software it came with.",
   "error.type_not_supported":
-    "This is not a file the printer can print. Meepearl takes: {kinds}.",
+    "This is not a file the printer can print. It takes: {kinds}.",
   "error.folder_gone":
     "This folder is no longer there: it was removed or renamed since the list was shown.",
+  "error.file_replaced":
+    "Another file has taken this name since the list was shown: nothing was deleted.",
   "error.file_gone":
     "This file is no longer there: it was removed or renamed since the list was shown.",
   "error.folder_not_created":
@@ -1622,6 +1764,10 @@ export const en = {
     "Access keys only work with the page opened at its public name over HTTPS, not at an IP address.",
   "error.passkeys_full":
     "{count} access keys are registered already, the most allowed. Remove one first.",
+  "error.app_keys_full":
+    "The most applications allowed have a key already. Take one back first.",
+  "error.app_request_gone":
+    "This application no longer waits for an answer. Ask again from the application.",
   "error.passkey_not_started":
     "This access key can no longer be added: it took too long, or something changed meanwhile. Start again.",
   "error.passkey_name_invalid":

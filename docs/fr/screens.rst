@@ -84,13 +84,23 @@ Jusqu'à la première réponse, elle affiche **Connexion à l'imprimante…**.
 
   Dessous, ou à côté sur un ordinateur, l'impression en images : ce que voit chacune de vos
   caméras (voir :doc:`cameras`), et la **Couche** en cours, telle que l'écran de l'imprimante
-  l'éclaire (fichiers ``.ctb`` seulement). L'une est en grand, avec toutes les images en petit
+  l'éclaire (fichiers ``.ctb`` et ``.goo`` seulement). L'une est en grand, avec toutes les images en petit
   dessous : appuyez sur l'une pour l'agrandir ; le navigateur retient votre choix. Une couche
   trop complexe n'est pas dessinée, et la page dit qu'elle ne peut pas être montrée.
 * **En pause** : la même chose sans l'heure de fin, et **Reprendre** à la place de **Pause**.
   La page affiche **Impression reprise**.
 * Si l'impression doit être mise en pause pour vérifier son accroche (voir `Vérifier l'accroche
   d'une impression`_), une ligne sous les chiffres dit où cela en est.
+* **La caméra ne voit rien grandir sous le plateau** : quand cela a été remarqué, et un lien,
+  **Voir les images**, vers ce que voient vos caméras. L'impression continue : allez la voir.
+  **Vu** fait disparaître l'avis ; l'impression suivante aussi. Coupé tant que vous n'avez pas
+  choisi de caméra pour cela, aveugle aux 45 premiers millimètres, et pas encore essayé sur
+  une vraie impression : voir
+  :ref:`help-not-growing`.
+* **L'alimentation de l'ordinateur de Meepearl a faibli pendant cette impression**, ou,
+  une fois finie, pendant la dernière : quand, combien de fois, et que faire. **Compris** la
+  fait disparaître pour cette impression ; l'impression suivante aussi. L'impression n'est ni
+  mise en pause ni arrêtée. Voir :ref:`help-under-voltage`.
 * **Hors ligne** : la page affiche **L'imprimante ne répond pas**. Vérifiez que
   l'imprimante est allumée et bien reliée, par son câble ou par le réseau. **Voir le
   diagnostic** montre ce que Meepearl en a su en dernier.
@@ -260,7 +270,8 @@ Remuer la résine avant une impression
 Pour une imprimante reliée par son câble, et seulement depuis le réseau local, la question
 avant une impression a la case **Remuer d'abord la résine**, avec le nombre de minutes. Elle
 est cochée si les réglages le disent (voir `Réglages : Impressions`_), et ce que vous y changez
-ne vaut que pour cette impression.
+ne vaut que pour cette impression. Quand Meepearl peut le savoir, la question dit aussi depuis
+combien de temps la résine repose.
 
 * Le plateau remue la résine, en ne touchant le film qu'une fois, au début, puis l'impression
   part toute seule. La page d'accueil affiche **La résine est remuée** et ce qui est imprimé
@@ -275,6 +286,20 @@ ne vaut que pour cette impression.
 * La résine n'est jamais remuée pour une impression lancée depuis l'écran de l'imprimante, un
   trancheur ou Internet : de là, celle qui attend que la résine soit remuée ne peut être
   qu'abandonnée.
+
+Si les réglages disent **Seulement si la résine a reposé assez longtemps**, la case est cochée
+une fois ce nombre d'heures passé depuis la dernière impression, quelle qu'en soit la fin, ou
+depuis que le plateau a remué la résine jusqu'au bout pour la dernière fois. Meepearl ne sait
+pas ce que vous faites à la main : remuer, verser une autre résine, changer de cuve. Le temps
+est compté au moment de la question : pour une impression programmée bien plus tard, cochez la
+case vous-même.
+
+La case est cochée aussi quand Meepearl ne peut pas le savoir : rien n'a encore été imprimé ni
+remué, l'historique des impressions n'est pas gardé (voir :doc:`configuration`), ou l'horloge
+est peut-être fausse. Un Raspberry Pi dont l'horloge n'a pas de pile perd l'heure quand le
+courant est coupé ; tant qu'il ne l'a pas reprise sur Internet, la case est cochée avant chaque
+impression. Seul ``systemd-timesyncd``, celui de Raspberry Pi OS, dit à Meepearl que l'horloge a
+été réglée : avec un autre service de temps, la case est toujours cochée.
 
 Ce que vous confirmez avant une impression vaut aussi pour le brassage : le plateau est vide,
 et il n'y a rien de dur dans la cuve. Cela n'a pas encore été essayé sur une vraie imprimante :
@@ -356,7 +381,7 @@ Les fichiers
    :width: 300px
 
 .. figure:: ../_static/screens/files-menu.fr.webp
-   :alt: Le menu de la page des fichiers, ouvert : Calibration, Nouveau dossier et Afficher les fichiers cachés
+   :alt: Le menu de la page des fichiers, ouvert : Calibration, Nouveau dossier, Faire de la place et Afficher les fichiers cachés
    :width: 300px
 
 La page a pour titre **Fichiers** ; dans un dossier, le nom du dossier est sous le titre. À
@@ -425,6 +450,34 @@ et demande d'abord (**L'imprimante ne répond pas**) : **Remplacer quand même*
 **Annuler** garde le fichier en place. Ne continuez que si l'imprimante est éteinte : si elle
 imprime le fichier, l'impression est ratée. Une imprimante à qui Meepearl envoie le fichier
 imprime depuis sa propre mémoire : la page ne demande rien.
+
+.. _help-make-room:
+
+Faire de la place
+~~~~~~~~~~~~~~~~~
+
+Quand moins d'un dixième du disque est libre, ou moins de 1 Go sur un disque de plus de 10 Go,
+la page affiche **Il reste peu de place sur le disque.**, avec le bouton **Faire de la place**.
+La même entrée est à tout moment dans le menu ``⋯``, sous **Tous**.
+
+La fenêtre liste les fichiers imprimés jusqu'au bout au moins une fois, celui imprimé il y a le
+plus longtemps d'abord, chacun avec sa taille, la date de sa dernière impression et le nombre
+de ses impressions. Si la place manque, les plus anciennement imprimés sont déjà cochés,
+jusqu'à ce qu'il y en ait assez ; sinon, aucun ne l'est. Cochez et décochez comme vous voulez :
+la fenêtre dit ce que cela libère. **Supprimer 3 fichiers** supprime ceux qui sont cochés, sans
+autre question. Un fichier supprimé ne peut pas être récupéré ; ses impressions restent dans
+l'historique. **Interrompre**, pendant la suppression, garde ceux qui restent.
+
+Meepearl ne supprime jamais un fichier de lui-même. Ne sont pas dans la liste : un fichier
+tranché ou envoyé de nouveau depuis qu'il a été imprimé jusqu'au bout, celui que l'imprimante
+imprime ou a sélectionné, celui qui attend d'être imprimé, celui qui est encore en cours de
+copie, et les liens. Meepearl ne connaît que les impressions qu'il a comptées (voir plus haut) ;
+supprimez les autres à la main. Un fichier imprimé avant que cette liste existe y figure une
+fois réimprimé.
+
+Si un fichier ne peut pas être supprimé, la fenêtre dit lequel et pourquoi. Si l'imprimante ne
+répond pas, la page demande d'abord, une fois pour tous les fichiers qui restent : **Supprimer
+quand même** continue, seulement si l'imprimante est éteinte.
 
 .. _help-test-pieces:
 
@@ -540,16 +593,18 @@ lance comme d'habitude.
 
 Un fichier est aussi vérifié à son arrivée, depuis la page, depuis un trancheur ou par le
 :doc:`dossier partagé <network-folder>`. La fenêtre dit s'il est plus haut que ce que
-l'imprimante peut imprimer, à condition que la taille de l'imprimante soit connue. Puis, tant que rien ne s'imprime, Meepearl lit le fichier lui-même :
-il cherche une partie jamais écrite, une couche abîmée et une couche vide entre deux autres. Il
-lit 16 couches en entier, réparties de la première à la dernière, et chaque couche qui ne prend
-presque pas de place. Dans un fichier ``.sl1``, les parties sont vérifiées, mais les couches
-vides ne sont pas cherchées. Dans un fichier ``.cbddlp``, ``.fdg`` ou ``.photon``, et dans un
-``.ctb`` chiffré dont les couches ne peuvent pas être lues, seules les parties jamais écrites
-sont cherchées. Tous les dommages ne sont pas trouvés : un fichier sans avertissement peut tout
-de même être mauvais. Rien n'est refusé : c'est vous qui décidez. Ce qui a été trouvé n'est pas
-gardé quand Meepearl s'arrête : il relit le fichier quand vous l'ouvrez. Avec Home Assistant,
-un message peut vous dire qu'un fichier est à regarder : voir :doc:`home-assistant`.
+l'imprimante peut imprimer, à condition que la taille de l'imprimante soit connue. Puis, tant
+que rien ne s'imprime, Meepearl lit le fichier lui-même : il cherche une partie jamais écrite,
+une couche abîmée et une couche vide entre deux autres. Il lit 16 couches en entier, réparties
+de la première à la dernière, et chaque couche qui ne prend presque pas de place. Dans un
+fichier ``.sl1``, les parties sont vérifiées, mais les couches vides ne sont pas cherchées.
+Dans un fichier ``.goo``, chaque couche est lue et vérifiée. Dans un fichier ``.cbddlp``,
+``.fdg`` ou ``.photon``, et dans un ``.ctb`` chiffré dont les couches ne peuvent pas être
+lues, seules les parties jamais écrites sont cherchées. Tous les dommages ne sont pas
+trouvés : un fichier sans avertissement peut tout de même être mauvais. Rien n'est refusé :
+c'est vous qui décidez. Ce qui a été trouvé n'est pas gardé quand Meepearl s'arrête : il relit
+le fichier quand vous l'ouvrez. Avec Home Assistant, un message peut vous dire qu'un fichier
+est à regarder : voir :doc:`home-assistant`.
 
 **Supprimer** demande d'abord : **Supprimer ce fichier ?** Le fichier est supprimé pour de bon.
 **Supprimer le fichier** le fait, et la page affiche **benchy.ctb supprimé** ; **Annuler** le
@@ -587,9 +642,9 @@ impressions dans les réglages, ou pour une seule dans la question posée avant 
 
 Cela concerne les impressions lancées par Meepearl : depuis cette page ou, si le réglage
 est activé, depuis un trancheur. Une impression lancée sur l'écran de l'imprimante n'est
-pas mise en pause. Les fichiers autres que ``.ctb`` non plus, et rien n'est mis en pause
-si Meepearl redémarre entre-temps, si l'imprimante cesse de répondre une demi-minute ou
-plus avant la pause, ou si ``[follow] enabled`` vaut ``false``.
+pas mise en pause. Les fichiers autres que ``.ctb`` ou ``.goo`` non plus, et rien n'est
+mis en pause si Meepearl redémarre entre-temps, si l'imprimante cesse de répondre une
+demi-minute ou plus avant la pause, ou si ``[follow] enabled`` vaut ``false``.
 
 .. _help-history:
 
@@ -742,9 +797,15 @@ Réglages : Impressions
 Dans l'onglet **Imprimante**. Une première case, **Faire une pause pour vérifier l'accroche au
 plateau**, décochée par défaut : voir `Vérifier l'accroche d'une impression`_.
 
-Pour une imprimante reliée par son câble, une seconde case, **Remuer la résine avant chaque
-impression**, avec le nombre de minutes, décochée par défaut elle aussi : voir `Remuer la
-résine avant une impression`_.
+Pour une imprimante reliée par son câble, une seconde case, **Remuer la résine avant
+d'imprimer**, avec le nombre de minutes, décochée par défaut elle aussi. Une fois cochée,
+**Quand** propose deux choix :
+
+* **Avant chaque impression**, par défaut ;
+* **Seulement si la résine a reposé assez longtemps**, avec un nombre d'heures, 12 pour
+  commencer.
+
+Voir `Remuer la résine avant une impression`_.
 
 .. _help-settings-home-assistant:
 
@@ -787,6 +848,17 @@ iPhone ou d'un iPad, qui peut alors vous dire qu'une impression est finie ou que
 besoin de vous. Appuyez sur **Montrer dans Maison**, et tapez sur l'iPhone le code qui
 s'affiche. **Retirer de Maison** l'annule, après une question si un téléphone est jumelé. Voir
 :doc:`homekit`.
+
+.. _help-settings-apps:
+
+Réglages : Suivi dans une application mobile
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Dans l'onglet **Équipements**. Facultatif : répond à des applications faites pour OctoPrint, comme
+OctoApp et OctoPod, qui peuvent alors suivre une impression, la mettre en pause, la reprendre ou
+l'arrêter. L'adresse à leur donner s'y affiche, avec les applications qui ont une clé et un bouton
+pour retirer chacune. Celle qui demande à entrer s'affiche en haut de la page, quelle que soit la
+page ouverte : **Refuser** ou **Autoriser**. Voir :doc:`mobile-apps`.
 
 .. _help-settings-mqtt:
 
@@ -831,7 +903,11 @@ ce qu'elle voit en ce moment et un bouton pour la retirer. Pour en ajouter une, 
 elle est, sur le réseau ou **Sur le connecteur à nappe du Raspberry Pi**, remplissez **Nom de
 la caméra** et **Adresse de l'image**, ou **Numéro de la caméra**, puis appuyez sur **Ajouter
 cette caméra**. Dessous, **Timelapse des impressions** fait une vidéo de chaque impression :
-choisissez la **Caméra du timelapse**, puis appuyez sur **Enregistrer le timelapse**. Depuis
+choisissez la **Caméra du timelapse**, puis appuyez sur **Enregistrer le timelapse**.
+**Avertir quand une impression ne grandit plus** fait surveiller les impressions par l'une
+d'elles : choisissez la **Caméra qui surveille les impressions**, puis appuyez sur
+**Enregistrer la caméra qui surveille** ; dessous, la page dit si l'impression en cours est
+comparée à sa première image. Depuis
 Internet, rien de cela ne peut être changé. Voir :doc:`cameras`.
 
 .. _help-settings-resins:
@@ -1021,7 +1097,8 @@ Dans l'onglet **Ordinateur**. Ce que Meepearl sait de l'imprimante et de l'ordin
 fait tourner, pour voir pourquoi l'imprimante ne répond pas ou refuse un fichier : la version
 de Meepearl ; le modèle, le système et l'alimentation de l'ordinateur (**Sous-tension :
 utilisez une alimentation prévue pour le Raspberry Pi.** ou **Pas de sous-tension en ce
-moment** : c'est la valeur de l'instant, et les baisses passées ne sont pas gardées) ; le port
+moment** : c'est la valeur de l'instant ; une baisse pendant une
+impression est dite sur la page d'accueil) ; le port
 série et s'il s'est ouvert ; ce que l'imprimante a été vue faire en dernier et son
 micrologiciel ; la place libre sur le disque des fichiers et dans le dossier où attendent les
 envois. Elle se termine par deux tableaux, **Derniers échanges avec l'imprimante** et

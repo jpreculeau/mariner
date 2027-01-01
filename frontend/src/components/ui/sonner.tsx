@@ -146,13 +146,14 @@ function pageLanguage(): Lang {
  * something to say that is no error.
  */
 const toast = {
-  /** Close every message: what they said no longer holds. */
-  dismiss: () => {
-    sonner.dismiss();
+  /** Close every message, or that one: what it said no longer holds. */
+  dismiss: (id?: string) => {
+    sonner.dismiss(id);
   },
   success: (message: string) => sonner.success(message),
   /** Something to know, that stays until closed: nothing went wrong. */
-  notice: (message: string) => sonner(message, untilClosed()),
+  notice: (message: string, id?: string) =>
+    sonner(message, { ...untilClosed(), id }),
   /** With where the guide says what to do about it. */
   error: (message: string, at?: HelpAt) =>
     sonner.error(

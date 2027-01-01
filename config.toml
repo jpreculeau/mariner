@@ -127,6 +127,13 @@ enabled = true
 # uploads on TCP port 3030.
 enabled = true
 
+[octoprint]
+# Applications made for OctoPrint (OctoApp, OctoPod) are answered on this port,
+# in the manner of OctoPrint: from the local network alone, and with a key
+# given on Meepearl's page. Switched on there, or here.
+#enabled = false
+#port = 5001
+
 [resin]
 # What resin costs, to show what a print costs where its file says how much
 # resin it uses. Give a price per kilogram, per litre, or both (the one per

@@ -1245,8 +1245,8 @@ phase_certificate() {
 
 # What Meepearl itself would refuse is refused here too: its own files on their
 # way in, and the kinds of file that no printer it drives can print. The kinds
-# that a printer can print (.ctb .cbddlp .fdg .photon .sl1 .sl1s) are never in
-# this list, whatever the printer of the settings is. The small files that a
+# that a printer can print (.ctb .cbddlp .fdg .photon .goo .sl1 .sl1s) are never
+# in this list, whatever the printer of the settings is. The small files that a
 # Mac writes beside each file (._name) are let through: refusing them makes the
 # Finder give up on the file itself, and Meepearl does not show them.
 share_refused() {
@@ -1255,7 +1255,7 @@ share_refused() {
   for kind in 3mf stl obj step stp amf ply lys lyt chitubox vdb \
       gcode bgcode gco g x3g ufp \
       zip 7z rar gz tar \
-      phz goo pws pw0 pwmo pwmx pwms pwma pwmb pmsq cws zcode zcodex prz osla nanodlp svgx; do
+      phz pws pw0 pwmo pwmx pwms pwma pwmb pmsq cws zcode zcodex prz osla nanodlp svgx; do
     list="$list*.$kind/"
   done
   printf '%s\n' "$list"

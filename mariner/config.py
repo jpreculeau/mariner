@@ -670,13 +670,24 @@ def ignored_settings() -> List[str]:
             f"[plate] stir_before_print = {stir_minutes!r} is not a whole number "
             f"of minutes from 0 to {LONGEST_STIR_MINUTES}: 0 is used"
         )
+    stir_after = _plate_config().get("stir_after_hours", 0)
+    if not _valid_stir_after_hours(stir_after):
+        found.append(
+            f"[plate] stir_after_hours = {stir_after!r} is not a whole number "
+            f"of hours from 0 to {LONGEST_STIR_AFTER_HOURS}: 0 is used"
+        )
     down_to = _plate_config().get("stir_down_to_mm", LOWEST_STIR_MM)
     if not _valid_stir_down_to(down_to):
         found.append(
             f"[plate] stir_down_to_mm = {down_to!r} is not a number from "
             f"{LOWEST_STIR_MM:g} to {HIGHEST_STIR_MM:g}: {HIGHEST_STIR_MM:g} is used"
         )
-    for section in ("uvtools", "sdcp", "follow", "adhesion_check"):
+    if "port" in _octoprint_config() and not _is_a_port(_octoprint_config()["port"]):
+        found.append(
+            f"[octoprint] port = {_octoprint_config()['port']!r} is not a port (a "
+            f"whole number from 1 to 65535): {DEFAULT_OCTOPRINT_PORT} is used"
+        )
+    for section in ("uvtools", "sdcp", "octoprint", "follow", "adhesion_check"):
         section_config = _get_config().get(section)
         if isinstance(section_config, dict) and "enabled" in section_config:
             value = section_config["enabled"]
@@ -835,6 +846,26 @@ def get_sdcp_enabled() -> bool:
     if isinstance(overrides.get("sdcp_enabled"), bool):
         return overrides["sdcp_enabled"]
     return _switch(_sdcp_config().get("enabled", True))
+
+
+DEFAULT_OCTOPRINT_PORT = 5001
+
+
+def _octoprint_config() -> Dict[str, Any]:
+    octoprint_config = _get_config().get("octoprint")
+    return octoprint_config if isinstance(octoprint_config, dict) else {}
+
+
+def get_octoprint_enabled() -> bool:
+    """Whether applications made for OctoPrint are answered. Off at first."""
+    if isinstance(overrides.get("octoprint_enabled"), bool):
+        return overrides["octoprint_enabled"]
+    return _switch(_octoprint_config().get("enabled", False))
+
+
+def get_octoprint_port() -> int:
+    port = _octoprint_config().get("port", DEFAULT_OCTOPRINT_PORT)
+    return port if _is_a_port(port) else DEFAULT_OCTOPRINT_PORT
 
 
 def get_printer_profile() -> Optional[Dict[str, Any]]:
@@ -1038,6 +1069,23 @@ def get_stir_before_print() -> int:
     if value is None:
         value = _plate_config().get("stir_before_print", 0)
     return value if _valid_stir_before_print(value) else 0
+
+
+# A month.
+LONGEST_STIR_AFTER_HOURS = 720
+
+
+def _valid_stir_after_hours(value: Any) -> bool:
+    return type(value) is int and 0 <= value <= LONGEST_STIR_AFTER_HOURS
+
+
+def get_stir_after_hours() -> int:
+    """After how many hours of rest the resin is stirred before a print, where
+    it is. 0: before each one."""
+    value = overrides.get("stir_after_hours")
+    if value is None:
+        value = _plate_config().get("stir_after_hours", 0)
+    return value if _valid_stir_after_hours(value) else 0
 
 
 LOWEST_STIR_MM = 0.5

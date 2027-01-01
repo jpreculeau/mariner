@@ -676,6 +676,15 @@ def last_known() -> Optional[Tuple[PrintStatus, float]]:
     return (status, time.monotonic() - read_at)
 
 
+def last_selected() -> str:
+    """The file the printer last said it has selected, "" if that is not known.
+
+    From memory too, and however long ago.
+    """
+    with _memory_lock:
+        return _last_status[2] if _last_status is not None else ""
+
+
 def _may_ask_firmware() -> bool:
     """Whether a command that is no part of a print may go to the printer.
 

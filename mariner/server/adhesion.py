@@ -18,7 +18,7 @@ import threading
 import time
 from enum import Enum
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 
 from mariner import config
 from mariner.exceptions import CommandNotSent
@@ -64,6 +64,10 @@ class Progress(Enum):
     DONE = "done"
 
 
+# The pause is still to be made.
+_TO_COME: Tuple[Progress, ...] = (Progress.SEARCHING, Progress.PLANNED, Progress.ASKED)
+
+
 class _Check:
     """The check of one print. Changed under ``_lock`` only."""
 
@@ -92,8 +96,8 @@ def can_be_done() -> bool:
 
 def can_be_done_for(relative_path: str) -> bool:
     """Whether the print of this file could be paused: only the layers of a
-    ``.ctb`` are read."""
-    return can_be_done() and relative_path.lower().endswith(".ctb")
+    ``.ctb`` or of a ``.goo`` are read."""
+    return can_be_done() and relative_path.lower().endswith((".ctb", ".goo"))
 
 
 def forget() -> None:
@@ -140,12 +144,7 @@ def _search(check: _Check) -> None:
 def under_way() -> bool:
     """Whether there is a print to look at every time."""
     check = _check
-    return check is not None and check.progress in (
-        Progress.SEARCHING,
-        Progress.PLANNED,
-        Progress.ASKED,
-        Progress.PAUSED,
-    )
+    return check is not None and check.progress in (*_TO_COME, Progress.PAUSED)
 
 
 def _is_of(check: _Check, selected_file: str) -> bool:
@@ -160,7 +159,22 @@ def look(status: PrintStatus, selected_file: str, layer: Optional[int]) -> None:
         return
     now = time.monotonic()
     if now - check.answered_at >= _SILENCE_SECS:
+        if (status.state == PrinterState.IDLE and not status.counters_seen) or (
+            status.state != PrinterState.IDLE and (not selected_file or layer is None)
+        ):
+            # It answers again, but not enough to tell: the next one may.
+            return
         logger.info("The printer was out of reach: no pause to check adhesion")
+        if (
+            check.progress in _TO_COME
+            and status.state == PrinterState.PRINTING
+            and layer is not None
+            and layer >= (check.printed or 0)
+            and _is_of(check, selected_file)
+        ):
+            # The same print by all appearances, though not surely: told of,
+            # but not paused.
+            _went_on(check)
         _end(check)
         return
     check.answered_at = now
@@ -218,6 +232,7 @@ def _moved_on(check: _Check, state: PrinterState, layer: int) -> bool:
             elif layer > stretch.no_later_than:
                 check.progress = Progress.MISSED
                 logger.warning("Too late to pause the print to check adhesion")
+                _went_on(check)
             elif layer >= stretch.pause_at:
                 return True
         elif check.progress == Progress.ASKED:
@@ -226,6 +241,7 @@ def _moved_on(check: _Check, state: PrinterState, layer: int) -> bool:
             elif layer > stretch.no_later_than + 1:
                 check.progress = Progress.FAILED
                 logger.warning("The print went on after it was told to pause")
+                _went_on(check)
         elif check.progress == Progress.PAUSED and not paused:
             check.progress = Progress.DONE
     return False
@@ -235,6 +251,11 @@ def _is_paused(check: _Check) -> None:
     """The printer did pause: somebody is to go and look."""
     check.progress = Progress.PAUSED
     home_assistant.tell(home_assistant.Event.CHECK_PAUSE, check.path.name)
+
+
+def _went_on(check: _Check) -> None:
+    """Whoever counted on the pause to look at the plate waits for nothing."""
+    home_assistant.tell(home_assistant.Event.CHECK_MISSED, check.path.name)
 
 
 def _pause(check: _Check) -> None:

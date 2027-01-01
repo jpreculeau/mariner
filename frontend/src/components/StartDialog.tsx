@@ -46,7 +46,7 @@ import { ErrorLine } from "@/components/WhatToDo";
 import { helpForError } from "@/lib/help";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { finishAt, keepFinish } from "@/lib/finish";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type Translate } from "@/lib/i18n";
 import { fullName } from "@/lib/printerModels";
 import { lastMinutes, STIR_BESIDES_SECS } from "@/lib/plate";
 import { resinOf } from "@/lib/prints";
@@ -165,6 +165,15 @@ function Warmth({
 }
 
 const stirSecs = (minutes: number) => 60 * minutes + STIR_BESIDES_SECS;
+
+/** For how long the resin has stood, where that is known. */
+function stoodFor(secs: number | null | undefined, t: Translate): string {
+  if (secs == null) return "";
+  const hours = Math.floor(secs / 3600);
+  if (hours < 1) return t("stir.stood.short");
+  if (hours < 48) return t("stir.stood.hours", { count: hours });
+  return t("stir.stood.days", { count: Math.floor(hours / 24) });
+}
 
 const nameOf = (path: string) => path.replace(/^.*\//, "");
 
@@ -436,9 +445,15 @@ export function StartDialog({
         {known?.stir && (
           <MinutesOption
             label={t("stir.first")}
-            hint={t("stir.first.hint")}
+            hint={[stoodFor(known.stir.rested_secs, t), t("stir.first.hint")]
+              .filter(Boolean)
+              .join(" ")}
             minutes={stir}
-            atFirst={known.stir.minutes || lastMinutes("stir")}
+            atFirst={
+              known.stir.minutes ||
+              known.stir.setting_minutes ||
+              lastMinutes("stir")
+            }
             onChange={setChosenStir}
           />
         )}

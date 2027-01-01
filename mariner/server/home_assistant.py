@@ -74,7 +74,12 @@ class Event(Enum):
     # Over, without Meepearl having seen how.
     PRINT_ENDED = "print_ended"
     CHECK_PAUSE = "check_pause"
+    CHECK_MISSED = "check_missed"
+    # By a camera, and not for sure: see ``growth``.
+    PRINT_NOT_GROWING = "print_not_growing"
     PRINTER_SILENT = "printer_silent"
+    # Of this computer, in a print: see ``supply``.
+    UNDER_VOLTAGE = "under_voltage"
     HEATER_NOT_OFF = "heater_not_off"
     FAN_NOT_ON = "fan_not_on"
     # The file is the name of the robot: see ``robots``.
@@ -93,8 +98,15 @@ _MESSAGES: Dict[str, Dict[Event, str]] = {
         "Go and see the printer.",
         Event.CHECK_PAUSE: "print paused, {}. Go and see that it holds on the "
         "plate, then resume it or stop it.",
+        Event.CHECK_MISSED: "the print did not pause for its hold on the plate to "
+        "be checked, and goes on, {}. Go and see it if you can.",
+        Event.PRINT_NOT_GROWING: "the camera sees nothing growing under the plate "
+        "any more, {}. The print goes on. Go and see it.",
         Event.PRINTER_SILENT: "the printer no longer answers in the middle of a "
         "print, {}. Go and see it.",
+        Event.UNDER_VOLTAGE: "the power supply of Meepearl's computer weakened "
+        "during a print, {}. The print can fail. Leave it to its end, then see to "
+        "the supply.",
         Event.HEATER_NOT_OFF: "the heater was asked to switch off, and does not "
         "say that it did. Go and see it.",
         Event.FAN_NOT_ON: "the fan was asked to switch on, and does not say that "
@@ -114,8 +126,15 @@ _MESSAGES: Dict[str, Dict[Event, str]] = {
         "Allez voir l'imprimante.",
         Event.CHECK_PAUSE: "impression en pause, {}. Allez voir si elle tient sur "
         "le plateau, puis reprenez-la ou arrêtez-la.",
+        Event.CHECK_MISSED: "l'impression ne s'est pas mise en pause pour vérifier "
+        "son accroche au plateau, et continue, {}. Allez la voir si vous le pouvez.",
+        Event.PRINT_NOT_GROWING: "la caméra ne voit plus rien grandir sous le "
+        "plateau, {}. L'impression continue. Allez la voir.",
         Event.PRINTER_SILENT: "l'imprimante ne répond plus en pleine impression, "
         "{}. Allez la voir.",
+        Event.UNDER_VOLTAGE: "l'alimentation de l'ordinateur de Meepearl a faibli "
+        "pendant une impression, {}. L'impression peut échouer. Laissez-la finir, "
+        "puis voyez l'alimentation.",
         Event.HEATER_NOT_OFF: "le chauffage a reçu l'ordre de s'éteindre, et ne "
         "dit pas l'avoir fait. Allez le voir.",
         Event.FAN_NOT_ON: "la ventilation a reçu l'ordre de s'allumer, et ne dit "

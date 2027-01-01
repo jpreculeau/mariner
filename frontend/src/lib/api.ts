@@ -33,12 +33,39 @@ export interface PrintStatusResponse {
   only_watched?: boolean;
   /** Told, when the printer no longer answers and was last seen printing. */
   last_seen?: LastSeen;
+  /** Told, when the supply of Meepearl's computer weakened in this print, or
+   * in the last one, and nobody has said to have read it. */
+  supply?: SupplyWeakened;
+  /** Told, when the camera saw nothing grow under the plate any more in this
+   * print, or in the last one, and nobody has said to have read it. */
+  not_growing?: NotGrowing;
+}
+
+/** A print that a camera no longer sees growing. */
+export interface NotGrowing {
+  /** That of the print. */
+  id: string;
+  file: string;
+  /** When it was noticed, seconds since the epoch. */
+  since: number;
+}
+
+/** How often the computer was under voltage in a print, and when. */
+export interface SupplyWeakened {
+  /** That of the print. */
+  id: string;
+  file: string;
+  times: number;
+  /** Meepearl restarted meanwhile: what it saw before is not all known. */
+  at_least: boolean;
+  first_at: number;
+  last_at: number;
 }
 
 /** What a print was doing when it was last heard of. */
 export interface LastSeen extends Omit<
   PrintStatusResponse,
-  "adhesion_check" | "only_watched" | "last_seen"
+  "adhesion_check" | "only_watched" | "last_seen" | "supply" | "not_growing"
 > {
   /** Seconds since the epoch. */
   seen_at: number;
@@ -144,6 +171,23 @@ export interface FilePrints {
 /** A file printed before, and still there. */
 export interface PrintedFile extends FileEntry {
   prints: FilePrints;
+}
+
+/** The room on the drive, and the files printed to their end, that could make
+ * some: the one printed longest ago first. */
+export interface Tidying extends Room {
+  is_short: boolean;
+  /** What is to be freed for room not to be short any more. */
+  short_by_bytes: number;
+  files: {
+    path: string;
+    /** Which file it is, to delete that one and no other of its name. */
+    version: string;
+    size_bytes: number;
+    /** Seconds since the epoch. */
+    last_end_time: number;
+    prints: number;
+  }[];
 }
 
 export interface DirectoryEntry {
@@ -263,6 +307,8 @@ export interface Settings {
   /** For how many minutes the resin is stirred before a print, 0 if it is not.
    * Not said by an older server. */
   stir_before_print?: number;
+  /** After how many hours of rest it is, 0 for before each print. */
+  stir_after_hours?: number;
   /** Asked which printer this is, somebody put it off. */
   printer_later?: boolean;
 }
@@ -377,6 +423,36 @@ export interface HomeKitLink {
   code: string | null;
   problem: string | null;
   prints_followed: boolean;
+}
+
+/** The key of an application that follows the prints: never the key itself. */
+export interface AppKey {
+  id: string;
+  name: string;
+  given_at: number;
+  last_used: number | null;
+}
+
+/** An application that waits to be let in. */
+export interface AppRequest {
+  id: string;
+  name: string;
+  from: string;
+  secs_left: number;
+  /** Let in, and yet to fetch its key: that can still be taken back. */
+  allowed: boolean;
+}
+
+/** Applications made for OctoPrint, and what they are told. */
+export interface AppsAnswer {
+  enabled: boolean;
+  running: boolean;
+  problem: string | null;
+  port: number;
+  https: boolean;
+  keys: AppKey[];
+  most: number;
+  requests: AppRequest[];
 }
 
 /** Why an MQTT broker does not take what it is told. */
@@ -523,8 +599,15 @@ export interface BeforePrint {
   /** Null for nothing; not said by an older server. */
   later?: LaterWarmth | null;
   /** Whether the resin can be stirred first, and for how many minutes it is
-   * unless told otherwise, 0 if it is not. */
-  stir?: { minutes: number } | null;
+   * unless told otherwise, 0 if it is not. The rest is not said by an older
+   * server. */
+  stir?: {
+    minutes: number;
+    /** For how many minutes when it is, by the settings; 0 for never. */
+    setting_minutes?: number;
+    /** For how long it has stood, null if that is not known. */
+    rested_secs?: number | null;
+  } | null;
 }
 
 export interface PrintWaits {
@@ -684,6 +767,32 @@ export interface TimelapseSettings {
   /** Without that no print is seen to begin or end. */
   prints_followed: boolean;
   problem: TimelapseProblem | null;
+}
+
+/** What keeps a print from being watched by the camera. */
+export type NotWatched =
+  | CameraProblem
+  | "no_video_tool"
+  | "late"
+  | "low"
+  | "no_height"
+  | "no_lift"
+  | "layers"
+  | "short"
+  | "not_read"
+  | "dark"
+  | "changed";
+
+export interface GrowthSettings {
+  /** The id of the camera that watches the prints; null for none. */
+  camera: string | null;
+  /** Whether the program that reads the pictures is there. */
+  can_be_made: boolean;
+  /** Without that no print is seen to begin or end. */
+  prints_followed: boolean;
+  /** Whether the print under way is compared with its first picture. */
+  watching: boolean;
+  why_not: NotWatched | null;
 }
 
 // Who is told when the server says that this page is not signed in, or
@@ -1586,6 +1695,27 @@ export const api = {
     return post<HomeKitLink>("/api/homekit", { enabled, language });
   },
 
+  async apps(): Promise<AppsAnswer> {
+    return apiFetch<AppsAnswer>("/api/apps");
+  },
+
+  async switchApps(enabled: boolean): Promise<AppsAnswer> {
+    return post<AppsAnswer>("/api/apps", { enabled });
+  },
+
+  async answerApp(id: string, allow: boolean): Promise<AppsAnswer> {
+    return post<AppsAnswer>("/api/apps/answer", { id, allow });
+  },
+
+  /** The key is told in this answer, and never again. */
+  async makeAppKey(name: string): Promise<AppsAnswer & { key: string }> {
+    return post<AppsAnswer & { key: string }>("/api/apps/keys", { name });
+  },
+
+  async removeAppKey(id: string): Promise<AppsAnswer> {
+    return post<AppsAnswer>("/api/apps/keys/remove", { id });
+  },
+
   async mqtt(): Promise<MqttLink> {
     return apiFetch<MqttLink>("/api/mqtt");
   },
@@ -1649,6 +1779,14 @@ export const api = {
     return post<TimelapseSettings>("/api/cameras/settings/timelapse", wanted);
   },
 
+  async growth(): Promise<GrowthSettings> {
+    return apiFetch<GrowthSettings>("/api/cameras/settings/growth");
+  },
+
+  async saveGrowth(camera: string | null): Promise<GrowthSettings> {
+    return post<GrowthSettings>("/api/cameras/settings/growth", { camera });
+  },
+
   async timelapseVideo(id: string): Promise<Blob> {
     const url = `/api/history/${encodeURIComponent(id)}/timelapse`;
     return (await answerTo(url)).blob();
@@ -1692,6 +1830,10 @@ export const api = {
     return apiFetch<{ files: PrintedFile[] }>(
       "/api/printed_files" + (limit === undefined ? "" : `?limit=${limit}`),
     );
+  },
+
+  async tidying(): Promise<Tidying> {
+    return apiFetch<Tidying>("/api/tidying");
   },
 
   /** The file received last that waits to be printed; null if none does. */
@@ -1759,9 +1901,10 @@ export const api = {
 
   async deleteFile(
     filename: string,
-    options: FileChangeOptions = {},
+    options: FileChangeOptions & { version?: string } = {},
   ): Promise<void> {
     const q = new URLSearchParams({ filename });
+    if (options.version) q.set("version", options.version);
     if (options.ignoreUnreachablePrinter) {
       q.set("ignore_unreachable_printer", "1");
     }
@@ -1800,6 +1943,16 @@ export const api = {
 
   async waiting(): Promise<PrintWaits> {
     return apiFetch<PrintWaits>("/api/waiting");
+  },
+
+  /** What was said of the supply during the print *id* was read. */
+  async supplySeen(id: string): Promise<void> {
+    await postJson("/api/supply/seen", { id });
+  },
+
+  /** What was said of the print *id* that no longer grows was read. */
+  async growthSeen(id: string): Promise<void> {
+    await postJson("/api/growth/seen", { id });
   },
 
   /** Give up a print that waits, or stop saying how it ended. */

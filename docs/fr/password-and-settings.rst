@@ -678,7 +678,7 @@ scripts), même si tout le reste a été fait. Regardez dans ce dossier. Si les
 fichiers de Meepearl s'y trouvent (``password``, ``one-time-code``,
 ``access-keys``, ``access-keys.unreadable``, ``access-keys-only``,
 ``session.key``, ``https-key.pem``,
-``home_assistant.json``, ``mqtt.json``, ``robots.json``, ``homekit.keys``, ``cameras.json``,
+``home_assistant.json``, ``mqtt.json``, ``robots.json``, ``homekit.keys``, ``app-keys.json``, ``cameras.json``,
 ``settings.json``), supprimez-les
 à la main : ils peuvent contenir un
 mot de passe ou un autre secret. Les autres fichiers qui s'y trouvent
@@ -732,9 +732,10 @@ terminal :
    * - Faire une pause pour vérifier l'accroche au plateau
      - Met chaque impression lancée par Meepearl en pause une seule fois, au
        début, dans ses supports : voir :doc:`screens`. Désactivé par défaut.
-   * - Remuer la résine avant chaque impression
+   * - Remuer la résine avant d'imprimer
      - Le plateau remue la résine avant chaque impression lancée depuis la page, sur le
-       réseau local, pendant le nombre de minutes que vous choisissez. Seulement sur une
+       réseau local, pendant le nombre de minutes que vous choisissez ; ou seulement si la
+       résine a reposé le nombre d'heures que vous choisissez. Seulement sur une
        imprimante reliée par son câble. Désactivé par défaut : voir :ref:`help-stir-first`.
    * - UVtools
      - Sert les adresses auxquelles UVtools envoie ses fichiers et ses
@@ -819,7 +820,7 @@ Ce que contient le fichier
 - le lien avec Home Assistant, sans son jeton ;
 - le lien avec MQTT, sans son mot de passe ;
 - les robots, sans leurs clés ;
-- les caméras, et les réglages du timelapse ;
+- les caméras, les réglages du timelapse, et la caméra qui surveille les impressions ;
 - l'historique des impressions, combien de fois chaque fichier a été imprimé, et
   les compteurs d'usure. Une impression qui n'est pas finie n'y est pas, ni les
   plus anciennes quand il y en a trop pour un seul fichier. Rien de tout cela n'est dans le fichier quand l'historique n'est pas gardé, ou l'est à
@@ -938,6 +939,8 @@ d'effacement tout ce qu'elles effacent). Le dossier que Meepearl lit contient :
 - ``homekit.json`` : si l'imprimante est montrée dans l'application Maison d'Apple, et
   ``homekit.keys``, ce qui prouve qu'un iPhone est jumelé (voir :doc:`homekit`) : aussi secret
   que le mot de passe ;
+- ``app-keys.json`` : les applications qui suivent les impressions, avec un condensat de la clé de
+  chacune (voir :doc:`mobile-apps`). Supprimez-le pour leur fermer la porte à toutes ;
 - ``mqtt.json`` : le lien avec MQTT, avec son mot de passe (voir :doc:`mqtt`) ;
 - ``robots.json`` : les robots, avec leurs clés (voir :doc:`robots`) ;
 - ``cameras.json`` : les caméras (voir :doc:`cameras`), avec le mot de passe qu'une
@@ -945,6 +948,9 @@ d'effacement tout ce qu'elles effacent). Le dossier que Meepearl lit contient :
 - ``timelapse.json`` et le dossier ``timelapse`` : la caméra choisie pour le
   timelapse, les vidéos, et les images de celles qui restent à faire (voir
   :doc:`cameras`) ;
+- ``growth.json`` : la caméra qui surveille les impressions ; ``not_growing.json`` : pendant
+  quelle impression elle n'a plus rien vu grandir, et quand, jusqu'à l'impression suivante (voir
+  :ref:`help-not-growing`) ;
 - ``heating`` : la prise du chauffage à éteindre une fois l'impression finie. Il
   n'est là que tant qu'il y en a une ;
 - ``one-time-code`` : le secret du code à usage unique, avec le dernier code qui
@@ -961,9 +967,12 @@ d'effacement tout ce qu'elles effacent). Le dossier que Meepearl lit contient :
   passées et sur la page ;
 - ``waiting`` : le nom de l'impression programmée, ou qui attend la bonne
   température ou que la résine soit remuée, s'il y en a une ;
+- ``stirred`` : quand le plateau a remué la résine jusqu'au bout pour la dernière fois ;
 - ``resins.json`` : les résines ajoutées, et celle qui est dans la cuve ;
 - ``upkeep.json`` : quand le film, l'écran et le filtre ont été changés, après combien le
   rappeler, et combien de temps la ventilation a tourné ;
+- ``supply.json`` : pendant quelle impression l'alimentation de l'ordinateur a faibli, et quand,
+  jusqu'à l'impression suivante ;
 - ``wear.json`` : les couches imprimées, et combien de temps l'écran a été allumé ;
 - ``printed_files.json`` : combien de fois chaque fichier a été imprimé, et avec quel
   résultat ;

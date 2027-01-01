@@ -46,6 +46,8 @@ _NEEDS_YOU: Tuple[Event, ...] = (
     Event.PRINT_STOPPED,
     Event.PRINT_ENDED,
     Event.CHECK_PAUSE,
+    Event.CHECK_MISSED,
+    Event.PRINT_NOT_GROWING,
     Event.PRINTER_SILENT,
     Event.HEATER_NOT_OFF,
     Event.FAN_NOT_ON,

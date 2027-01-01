@@ -48,6 +48,7 @@ class SettingsTest(_WithState):
                 "assume_printer_off": False,
                 "adhesion_check": False,
                 "stir_before_print": 0,
+                "stir_after_hours": 0,
                 "printer_profile": None,
             }
         )
@@ -123,6 +124,23 @@ class SettingsTest(_WithState):
         for wrong in (31, -1, True, 2.5, "5", None):
             with self.assertRaises(settings.NotASetting):
                 settings.change({"stir_before_print": wrong})
+
+    def test_the_resin_is_stirred_after_so_many_hours_of_rest(self) -> None:
+        with patch(
+            "mariner.config._get_config",
+            return_value={"plate": {"stir_after_hours": 48}},
+        ):
+            expect(config.get_stir_after_hours()).to_equal(48)
+            settings.change({"stir_after_hours": 0})
+            expect(config.get_stir_after_hours()).to_equal(0)
+        for wrong in (721, -1, True, 2.5, "5", None):
+            with self.assertRaises(settings.NotASetting):
+                settings.change({"stir_after_hours": wrong})
+        with patch(
+            "mariner.config._get_config",
+            return_value={"plate": {"stir_after_hours": 721}},
+        ), patch("mariner.config.overrides", {}):
+            expect(config.get_stir_after_hours()).to_equal(0)
 
     def test_an_empty_name_goes_back_to_the_file_s(self) -> None:
         with patch(

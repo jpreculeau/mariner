@@ -33,8 +33,12 @@ attendait commence :
 - une impression s'est arrêtée avant la fin, autrement que depuis la page de Meepearl
   ou un trancheur ;
 - une impression a été mise en pause pour que vous vérifiiez qu'elle tient sur le
-  plateau (voir :doc:`screens`) ;
+  plateau (voir :doc:`screens`), ou cette pause n'a pas eu lieu et l'impression continue ;
+- une caméra, si vous en avez choisi une pour cela, ne voit plus rien grandir sous le plateau.
+  Une fois par impression (voir :ref:`help-not-growing`) ;
 - l'imprimante ne répond plus depuis deux minutes en pleine impression ;
+- l'alimentation de l'ordinateur qui fait tourner Meepearl a faibli pendant une impression,
+  qui peut échouer pour cela. Une fois par impression (voir :ref:`help-under-voltage`) ;
 - le chauffage, si vous en avez nommé un, ne se dit pas éteint ;
 - la ventilation, si vous en avez nommé une, ne se dit pas allumée alors que le
   chauffage sert ou qu'une impression est en cours ;
@@ -442,8 +446,14 @@ deux variables : ``meepearl_event`` et ``meepearl_file``, le nom du fichier.
      - Elle est finie, et Meepearl n'a pas vu comment : il était éteint, par exemple.
    * - ``check_pause``
      - Elle a été mise en pause pour vérifier son accroche au plateau.
+   * - ``check_missed``
+     - Elle devait l'être, ne l'a pas été, et continue. Si Meepearl a été redémarré entre-temps, ce n'est pas annoncé.
+   * - ``print_not_growing``
+     - Une caméra ne voit plus rien grandir sous le plateau. L'impression continue, et la caméra peut se tromper. Une fois par impression. Voir :ref:`help-not-growing`.
    * - ``printer_silent``
      - L'imprimante ne répond plus en pleine impression.
+   * - ``under_voltage``
+     - L'alimentation de l'ordinateur qui fait tourner Meepearl a été en sous-tension pendant une impression. Une fois par impression. Voir :ref:`help-under-voltage`.
    * - ``heater_not_off``
      - Le chauffage a reçu l'ordre de s'éteindre, et ne dit pas l'avoir fait. Il n'y a
        pas de fichier.

@@ -33,6 +33,7 @@ _LONGEST_NAME = 64
 _SWITCHES = (
     "uvtools_enabled",
     "sdcp_enabled",
+    "octoprint_enabled",
     "assume_printer_off",
     "adhesion_check",
     # Asked which printer this is, somebody put it off.
@@ -40,6 +41,8 @@ _SWITCHES = (
 )
 # Read when Meepearl starts: changed, they wait for the next start.
 _READ_AT_START = ("uvtools_enabled", "sdcp_enabled")
+# What lets others at the printer, off while what was set cannot be read.
+_SHUT = {"uvtools_enabled": False, "sdcp_enabled": False, "octoprint_enabled": False}
 
 
 _change_lock = threading.Lock()
@@ -76,6 +79,13 @@ def _checked(given: Mapping[str, Any]) -> Dict[str, Any]:
                     f"{config.LONGEST_STIR_MINUTES}"
                 )
             kept[name] = value
+        elif name == "stir_after_hours":
+            longest = config.LONGEST_STIR_AFTER_HOURS
+            if type(value) is not int or not 0 <= value <= longest:
+                raise NotASetting(
+                    f"{name} is a whole number of hours from 0 to {longest}"
+                )
+            kept[name] = value
         elif name == "printer_profile":
             try:
                 kept[name] = None if value is None else profiles.checked(value)
@@ -98,7 +108,6 @@ def _kept() -> Dict[str, Any]:
 
     OSError when the folder cannot be read just now: that is neither
     "nothing was changed" nor "it cannot be used"."""
-    off = {"uvtools_enabled": False, "sdcp_enabled": False}
     raw = None if state.is_makeshift() else state.read(_KEPT_AS)
     if raw is None:
         if state.is_makeshift() or state.exists(_KEPT_AS):
@@ -109,7 +118,7 @@ def _kept() -> Dict[str, Any]:
                 "The settings changed from the page cannot be read: the "
                 "slicers' interfaces stay off"
             )
-            return dict(off)
+            return dict(_SHUT)
         return {}
     try:
         held = json.loads(raw)
@@ -122,7 +131,7 @@ def _kept() -> Dict[str, Any]:
             "slicers' interfaces stay off",
             error,
         )
-        return dict(off)
+        return dict(_SHUT)
     good: Dict[str, Any] = {}
     for name, value in held.items():
         try:
@@ -148,7 +157,7 @@ def apply() -> None:
             "(%s): the slicers' interfaces stay off",
             error,
         )
-        kept = {"uvtools_enabled": False, "sdcp_enabled": False}
+        kept = dict(_SHUT)
     config.overrides = {
         name: value for name, value in kept.items() if value is not None
     }
@@ -164,6 +173,7 @@ def current() -> Dict[str, Any]:
         "assume_printer_off": config.get_assume_printer_off(),
         "adhesion_check": config.get_adhesion_check(),
         "stir_before_print": config.get_stir_before_print(),
+        "stir_after_hours": config.get_stir_after_hours(),
         "printer_profile": config.get_printer_profile(),
     }
 
@@ -306,6 +316,9 @@ def save() -> Response:
                 jsonify(provenance.local_only("Changing how to reach the printer")), 403
             )
     try:
+        if isinstance(given, dict) and "octoprint_enabled" in given:
+            # Its port is opened and shut with it, and at home alone.
+            raise NotASetting("applications are switched on and off at /api/apps")
         change(given)
     except NotASetting as error:
         body = {

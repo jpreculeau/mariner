@@ -28,8 +28,9 @@ A move is sent only once the printer says that the last one brought the plate
 where it was to go; vibrations, by half a second of them. If it does not, or says
 nothing, or prints, nothing more is sent and that is said.
 
-While the plate moves no print begins from here. Nothing is kept on the disk: a
-Meepearl that stops leaves the plate where its last move ends.
+While the plate moves no print begins from here. Nothing is kept on the disk but
+when the resin was last stirred to the end: a Meepearl that stops leaves the plate
+where its last move ends.
 """
 
 import logging
@@ -49,6 +50,7 @@ from mariner.server import (
     links,
     printer_access,
     sending,
+    standing,
     waiting,
 )
 
@@ -472,6 +474,10 @@ def _run(moves: _Moves) -> None:
             # Home Assistant may have taken its time to answer.
             moves.count_from_now()
         (_stir if moves.what == STIR else _drip)(moves)
+        if moves.what == STIR and not moves.stopped.is_set():
+            # While the plate is still held: the card may be slow, and nothing
+            # else is to begin before the print that waits for it.
+            standing.was_stirred()
     except _GiveUp as error:
         why = error.why
     except UnexpectedPrinterResponse as error:

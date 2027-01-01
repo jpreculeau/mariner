@@ -1,6 +1,6 @@
 import type { CameraNow } from "@/lib/api";
 import { WhatToDo } from "@/components/WhatToDo";
-import { PROBLEMS } from "@/lib/cameras";
+import { PICTURES, PROBLEMS } from "@/lib/cameras";
 import { useCameraPicture } from "@/hooks/use-camera-picture";
 import { useCameras } from "@/hooks/use-cameras";
 import { formatMoment, useI18n } from "@/lib/i18n";
@@ -46,7 +46,11 @@ export function CameraPictures() {
   const { data } = useCameras();
   if (!data?.cameras.length) return null;
   return (
-    <section aria-label={t("cameras.title")} className="card p-4.5">
+    <section
+      id={PICTURES}
+      aria-label={t("cameras.title")}
+      className="card p-4.5"
+    >
       <h2 className="mb-4 text-lg font-semibold">{t("cameras.title")}</h2>
       <div className="grid gap-6 sm:grid-cols-2">
         {data.cameras.map((camera) => (

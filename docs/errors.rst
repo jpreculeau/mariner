@@ -133,6 +133,14 @@ Signing in
      - ``passkey_sign_in_expired``
      - Press the sign-in button again. See :ref:`Access keys and signing in`.
 
+   * - *a number* applications have a key, which is the most. Take one back first.
+     - ``app_keys_full``
+     - 20 applications have a key. Take back one that is no longer used, then let the new one in. See :ref:`help-apps-link`.
+
+   * - This application no longer waits for an answer. Ask again from the application.
+     - ``app_request_gone``
+     - It waited for more than five minutes, was answered from another page, or Meepearl restarted. Ask again from the application. See :ref:`help-apps-link`.
+
    * - *a number* access keys are registered, which is the most. Remove one first.
      - ``passkeys_full``
      - Remove a key you no longer use, then add the new one. See :ref:`Removing an access key`.
@@ -210,7 +218,7 @@ Files and uploads
 
        There is not enough room where Meepearl keeps a file while it arrives\ *: how much room is free there*. A file sent from the web page needs twice its size there, one sent by a slicer its size.
      - ``upload_not_stored``
-     - For the first words, free room on the drive the files are kept on. For the second, free room on the drive of the computer Meepearl runs on (``/var/tmp`` unless ``spool_directory`` under ``[http]`` names another place). Then send the file again. See :doc:`troubleshooting`.
+     - For the first words, free room on the drive the files are kept on (see :ref:`help-make-room`). For the second, free room on the drive of the computer Meepearl runs on (``/var/tmp`` unless ``spool_directory`` under ``[http]`` names another place). Then send the file again. See :doc:`troubleshooting`.
 
    * - Folders can be *a number* levels deep at most. Create this one higher up.
 
@@ -304,13 +312,17 @@ Files and uploads
      - ``only_watched``
      - Start, pause or stop the print from its own screen. See :ref:`Printers reached over the network`.
 
-   * - This is not a file the printer can print. Meepearl takes: *the kinds of file taken*.
+   * - This is not a file the printer can print. It takes: *the kinds of file taken*.
      - ``type_not_supported``
      - Send a file in one of the kinds the words list. See :ref:`File Names`.
 
    * - This folder is no longer there: it was removed or renamed since the list was shown.
      - ``folder_gone``
      - Reload the list of files and try again. See :ref:`File Names`.
+
+   * - Another file has taken this name since the list was shown: nothing was deleted.
+     - ``file_replaced``
+     - Look at the file that is there now, and delete it if you no longer need it. See :ref:`help-make-room`.
 
    * - This file is no longer there: it was removed or renamed since the list was shown.
      - ``file_gone``
@@ -618,6 +630,10 @@ Changing settings
      - ``timelapse_not_valid``
      - Check the camera and the length, then save again. See :doc:`cameras`.
 
+   * - Nothing was changed: *the reason*.
+     - ``growth_not_valid``
+     - Choose a camera of the list, then save again. If it was removed meanwhile, load the page again. See :ref:`help-not-growing`.
+
    * - There is no video of this print.
      - ``no_timelapse``
      - It goes with its print, once this one leaves the history. See :doc:`cameras`.
@@ -696,6 +712,8 @@ Other
        The link to Home Assistant is available only from the local network, not from the Internet.
 
        The link to HomeKit is available only from the local network, not from the Internet.
+
+       Letting applications in is available only from the local network, not from the Internet.
 
        The link to MQTT is available only from the local network, not from the Internet.
 

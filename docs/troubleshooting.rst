@@ -30,6 +30,29 @@ If uploads or the page are slow:
   <https://www.raspberrypi-spy.co.uk/2020/05/adding-ethernet-to-a-pi-zero/>`_, or take a model
   with an Ethernet port, such as the Raspberry Pi 4B.
 
+.. _help-under-voltage:
+
+.. rubric:: The power supply weakened during a print
+
+The home page and, if it is linked, Home Assistant say so when the computer Meepearl runs on
+goes under voltage while a print is under way. If it goes off or restarts, the printer no longer
+has the drive it reads the file from, and the print can fail. Meepearl neither pauses nor stops
+the print.
+
+Leave the print to its end, then:
+
+* with a supply on the computer's own power port, use one made for the Raspberry Pi, with its own
+  cable or a short, thick one;
+* with the 5 V of the printer's controller board, unplug what hangs on the computer's USB port,
+  such as a camera. If that is not enough, give the computer a supply of its own, and disconnect
+  the 5 V of the printer first: **never feed it from both at once**. :doc:`hardware-setup` says
+  which contacts to leave out.
+
+Only a Raspberry Pi says when it is under voltage. Prints have to be followed: see
+``[follow] enabled`` and ``[sdcp] history_enabled`` in :doc:`configuration`. A computer that goes
+off all at once has no time to note anything, and after a restart in the middle of a print the
+page says **At least** so many times. Not seen on a real under-voltage yet.
+
 .. rubric:: Disk init fail
 
 If the printer answers ``//Disk init fail!\r\n``, it does not see the virtual drive the
@@ -353,7 +376,7 @@ that folder cannot be used, Meepearl says so in the logs at start and falls back
 where ``/tmp`` is held in memory there is little room in it.
 
 The same code with error 500 means the file did arrive and the printer's
-drive, where files are stored, had no room for it.
+drive, where files are stored, had no room for it: see :ref:`help-make-room`.
 
 .. rubric:: A folder cannot be made (error 400, ``folder_too_deep``)
 
@@ -588,7 +611,7 @@ scripts), even though everything else was done.
 Look in that folder. If Meepearl's files are there (``password``, ``one-time-code``,
 ``access-keys``, ``access-keys.unreadable``, ``access-keys-only``, ``session.key``,
 ``https-key.pem``, ``home_assistant.json``, ``mqtt.json``, ``robots.json``, ``homekit.keys``,
-``cameras.json``, ``settings.json``), remove them by hand: they may hold a password or another
+``app-keys.json``, ``cameras.json``, ``settings.json``), remove them by hand: they may hold a password or another
 secret. Other files there (``sign-ins``, ``signed-out.json``, ``sdcp_history.json``) do no harm
 and may be removed too.
 
@@ -787,8 +810,8 @@ Asking for help
 When the printer does not answer or refuses a file, open **Settings**, **Computer**, and go to
 **Diagnostics** (the home page links to it when the printer does not answer; see
 :doc:`screens`). It shows whether the serial port opened, what the printer last said, whether
-the power supply is under voltage at that moment (a drop in the past is not kept), and the free
-space.
+the power supply is under voltage at that moment (for a drop during a print, see
+:ref:`help-under-voltage`), and the free space.
 
 **Download the report** saves the same as a text file, in English whatever the
 language of the page, to attach when asking for help. It holds the version of

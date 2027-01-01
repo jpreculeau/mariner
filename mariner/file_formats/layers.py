@@ -6,16 +6,27 @@ picture of a layer, which has millions of points: a layer is stored as runs
 of lit points, and working on the runs takes the memory of what is drawn, not
 of the screen.
 
-Only the two ``.ctb`` variants are read. Whatever else is asked for, or does
-not hold together, raises MalformedFile or UnreadableLayers: nothing is
-guessed.
+Only the two ``.ctb`` variants and ``.goo`` are read. Whatever else is asked
+for, or does not hold together, raises MalformedFile or UnreadableLayers:
+nothing is guessed.
 """
 
 import pathlib
 import struct
 from itertools import chain
-from typing import BinaryIO, Dict, Iterator, List, NamedTuple, Set, Tuple
+from typing import (
+    BinaryIO,
+    Dict,
+    Iterable,
+    Iterator,
+    List,
+    NamedTuple,
+    Optional,
+    Set,
+    Tuple,
+)
 
+from mariner.file_formats import goo
 from mariner.file_formats.ctb import CTBFile, CTBHeader, CTBLayerDef
 from mariner.file_formats.ctb_encrypted import (
     CTBEncryptedFile,
@@ -39,6 +50,9 @@ MAX_BYTES_READ = 24_000_000
 MAX_SPANS = 150_000
 # The largest screens in use have some 16 000 points a side.
 MAX_SCREEN_SIDE = 32_768
+
+# A run of points alike: its brightness, from 0 to 127, and its length.
+Run = Tuple[int, int]
 
 # A point is lit from half of its light on: dimmer, it is the soft edge
 # anti-aliasing draws around a section, and would join two that do not touch.
@@ -95,8 +109,8 @@ def _unmask(data: bytes, seed: int, layer: int) -> bytes:
     ).to_bytes(size, "little")
 
 
-def _runs(data: bytes) -> Iterator[Tuple[int, int]]:
-    """The (brightness, length) runs *data* stores, one after the other."""
+def _runs(data: bytes) -> Iterator[Run]:
+    """The runs *data* stores, one after the other."""
     position = 0
     size = len(data)
     try:
@@ -123,13 +137,13 @@ def _runs(data: bytes) -> Iterator[Tuple[int, int]]:
         raise MalformedFile("a layer is cut short") from None
 
 
-def _spans(data: bytes, width: int, height: int) -> List[Span]:
+def _spans(runs: Iterable[Run], width: int, height: int) -> List[Span]:
     spans: List[Span] = []
     position = 0
     # Where the lit points under way began, if any are.
     since = None
     # A last dark run closes what is lit up to the end.
-    for brightness, length in chain(_runs(data), ((0, 0),)):
+    for brightness, length in chain(runs, ((0, 0),)):
         if brightness >= _LIT:
             if since is None:
                 since = position
@@ -152,13 +166,11 @@ def _spans(data: bytes, width: int, height: int) -> List[Span]:
     return spans
 
 
-def _lights(data: bytes, width: int, height: int) -> bool:
+def _lights(runs: Iterable[Run], width: int, height: int) -> bool:
     """Whether a layer lights anything, however dimly, its runs gone through to
     the end."""
-    if not data:
-        return False
     position, lit = 0, False
-    for brightness, length in _runs(data):
+    for brightness, length in runs:
         position += length
         lit = lit or brightness > 0
     if not 0 <= width * height - position <= 1:
@@ -166,7 +178,7 @@ def _lights(data: bytes, width: int, height: int) -> bool:
     return lit
 
 
-def _shrunk(data: bytes, width: int, height: int, step: int) -> Picture:
+def _shrunk(runs: Iterable[Run], width: int, height: int, step: int) -> Picture:
     """The picture of a layer, *step* times smaller each way.
 
     A point of it is lit as soon as one of those it stands for is, so that no
@@ -175,7 +187,7 @@ def _shrunk(data: bytes, width: int, height: int, step: int) -> Picture:
     across = (width + step - 1) // step
     rows = [bytearray(across) for _ in range((height + step - 1) // step)]
     position = 0
-    for brightness, length in _runs(data):
+    for brightness, length in runs:
         begin, position = position, position + length
         if position > width * height:
             raise MalformedFile("a layer does not cover the screen")
@@ -246,8 +258,32 @@ def resting_on(layer: Layer, below: Layer) -> List[Set[int]]:
     return under
 
 
+class _GooLayers:
+    """What a ``.goo`` file has of its own: its layers are found one from the
+    other, no further than the one asked for, and carry a sum."""
+
+    def __init__(self, file: BinaryIO, settings: goo.GooSettings) -> None:
+        self._full_greys: bool = bool(settings.full_greys)
+        self._left: Iterator[goo.Stored] = goo.layers(file, settings)
+        self._found: List[goo.Stored] = []
+
+    def place_of(self, number: int) -> goo.Stored:
+        while len(self._found) <= number:
+            found = next(self._left, None)
+            if found is None:
+                # Looked for again after one that was not where it should be.
+                raise MalformedFile("the layers cannot be followed")
+            self._found.append(found)
+        return self._found[number]
+
+    def runs(self, data: bytes) -> Iterator[Run]:
+        if not goo.is_whole(sum(data)):
+            raise MalformedFile("a layer is not as it was written")
+        return goo.runs(data[:-1], self._full_greys)
+
+
 class LayerReader:
-    """The layers of an open ``.ctb`` file, read one at a time.
+    """The layers of an open ``.ctb`` or ``.goo`` file, read one at a time.
 
     Layers are numbered from 0, as the file does.
     """
@@ -257,6 +293,7 @@ class LayerReader:
         self._bytes_left: int = MAX_BYTES_READ
         file_format = get_file_format(str(path))
         self._encrypted: bool = file_format is CTBEncryptedFile
+        self._goo: Optional[_GooLayers] = None
         if self._encrypted:
             _, settings = read_settings(file)
             self._seed: int = settings.layer_xor_key
@@ -270,7 +307,7 @@ class LayerReader:
         elif file_format is CTBFile:
             header = read_struct(file, CTBHeader, 0, "header")
             if header.magic not in _CTB_MAGIC:
-                raise UnreadableLayers("only .ctb files are looked into")
+                raise UnreadableLayers("this kind of file is not looked into")
             self._seed = header.encryption_seed
             self._table = header.layer_defs_offset
             entry = CTBLayerDef.get_size()
@@ -278,8 +315,16 @@ class LayerReader:
             self.layer_count = header.layer_count
             self._width, self._height = header.resolution_x, header.resolution_y
             screen_mm2 = header.bed_size_x_mm * header.bed_size_y_mm
+        elif file_format is goo.GooFile:
+            told = goo.read_settings(file)
+            self._goo = _GooLayers(file, told)
+            self._table, entry = told.layers_offset, goo.SHORTEST_LAYER
+            self.bottom_count = told.bottom_count
+            self.layer_count = told.layer_count
+            self._width, self._height = told.resolution_x, told.resolution_y
+            screen_mm2 = told.bed_size_x_mm * told.bed_size_y_mm
         else:
-            raise UnreadableLayers("only .ctb files are looked into")
+            raise UnreadableLayers("this kind of file is not looked into")
         check_layer_count(file, self.layer_count, self._table, entry)
         if not (
             0 < self._width <= MAX_SCREEN_SIDE and 0 < self._height <= MAX_SCREEN_SIDE
@@ -292,12 +337,14 @@ class LayerReader:
             raise UnreadableLayers("the file does not tell the size of its screen")
 
     def layer(self, number: int) -> Layer:
-        return _gather(_spans(self._stored(number), self._width, self._height))
+        return _gather(_spans(self._runs_of(number), self._width, self._height))
 
     def lights(self, number: int) -> bool:
         """Whether the layer lights anything. MalformedFile if it does not
         hold together."""
-        return _lights(self._stored(number), self._width, self._height)
+        if not self.stored_bytes(number):
+            return False
+        return _lights(self._runs_of(number), self._width, self._height)
 
     def stored_bytes(self, number: int) -> int:
         """How much the layer takes in the file. It is not read."""
@@ -306,10 +353,9 @@ class LayerReader:
     def picture(self, number: int, most: int) -> Picture:
         """What the layer lights, on *most* points a side at most."""
         step = -(-max(self._width, self._height) // most)
-        return _shrunk(self._stored(number), self._width, self._height, step)
+        return _shrunk(self._runs_of(number), self._width, self._height, step)
 
-    def _stored(self, number: int) -> bytes:
-        """The runs of a layer, as they were before they were masked."""
+    def _runs_of(self, number: int) -> Iterator[Run]:
         if not 0 <= number < self.layer_count:
             raise IndexError(number)
         offset, length = self._place_of(number)
@@ -319,9 +365,13 @@ class LayerReader:
         if self._bytes_left < 0:
             raise UnreadableLayers("the layers hold too much")
         data = read_bytes(self._file, offset, length, "layer")
-        return _unmask(data, self._seed, number)
+        if self._goo is not None:
+            return self._goo.runs(data)
+        return _runs(_unmask(data, self._seed, number))
 
     def _place_of(self, number: int) -> Tuple[int, int]:
+        if self._goo is not None:
+            return self._goo.place_of(number)
         if not self._encrypted:
             place = self._table + number * CTBLayerDef.get_size()
             plain = read_struct(self._file, CTBLayerDef, place, "layer table")

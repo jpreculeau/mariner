@@ -27,8 +27,12 @@ A message is sent when there is something to do, and when a print that waited be
 - a print that waited, or whose file was sent to the printer first, was not started;
 - a print stopped before its end, other than from Meepearl's page or a slicer;
 - a print was paused for you to check that it holds on the plate (see
-  :doc:`screens`);
+  :doc:`screens`), or that pause was not made and the print goes on;
+- a camera, if you chose one for that, sees nothing growing under the plate any more. Once for
+  each print (see :ref:`help-not-growing`);
 - the printer has not answered for two minutes in the middle of a print;
+- the supply of the computer Meepearl runs on weakened during a print, which can fail for it.
+  Once for each print (see :ref:`help-under-voltage`);
 - the heater, if you named one, does not say that it is off;
 - the fan, if you named one, does not say that it is on while the heater is in
   use or a print is under way;
@@ -424,8 +428,14 @@ two variables: ``meepearl_event`` and ``meepearl_file``, the name of the file.
      - It is over, and Meepearl did not see how: it was off, for instance.
    * - ``check_pause``
      - It was paused for its hold on the plate to be checked.
+   * - ``check_missed``
+     - It was to be paused for that, was not, and goes on. If Meepearl was restarted meanwhile, this is not told.
+   * - ``print_not_growing``
+     - A camera sees nothing growing under the plate any more. The print goes on, and the camera can be wrong. Once for each print. See :ref:`help-not-growing`.
    * - ``printer_silent``
      - The printer no longer answers in the middle of a print.
+   * - ``under_voltage``
+     - The supply of the computer Meepearl runs on went under voltage during a print. Once for each print. See :ref:`help-under-voltage`.
    * - ``heater_not_off``
      - The heater was asked to switch off, and does not say that it did. There
        is no file.

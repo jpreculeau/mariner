@@ -74,6 +74,7 @@ beforeEach(() => {
   URL.createObjectURL = vi.fn(() => `blob:${++made}`);
   URL.revokeObjectURL = vi.fn((url: string) => void revoked.push(url));
   vi.spyOn(api, "timelapse").mockReturnValue(new Promise(() => {}));
+  vi.spyOn(api, "growth").mockReturnValue(new Promise(() => {}));
   vi.spyOn(api, "cameras").mockResolvedValue({ cameras: [plate] });
   vi.spyOn(api, "cameraPicture").mockResolvedValue(new Blob(["x"]));
 });

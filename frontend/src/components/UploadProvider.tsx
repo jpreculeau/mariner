@@ -7,7 +7,7 @@ import { helpForError } from "@/lib/help";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
 import { isSupportedKind, isUsableName, supportedKinds } from "@/lib/kinds";
-import { PRINTED_FILES, RECEIVED_FILE } from "@/lib/prints";
+import { PRINTED_FILES, RECEIVED_FILE, TIDYING } from "@/lib/prints";
 import {
   UploadsContext,
   type RefusedUpload,
@@ -54,6 +54,7 @@ export function UploadProvider({ children }: { children: ReactNode }) {
         // One of those printed before may have been replaced.
         queryClient.invalidateQueries({ queryKey: PRINTED_FILES });
         queryClient.invalidateQueries({ queryKey: RECEIVED_FILE });
+        queryClient.invalidateQueries({ queryKey: TIDYING });
         toast.success(words.current.t("files.uploaded", { file: file.name }));
       } catch (err) {
         const { t, lang } = words.current;

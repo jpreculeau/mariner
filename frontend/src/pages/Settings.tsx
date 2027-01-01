@@ -26,6 +26,7 @@ import { Diagnostics } from "@/components/Diagnostics";
 import { Cameras } from "@/components/Cameras";
 import { HomeAssistant } from "@/components/HomeAssistant";
 import { HomeKit } from "@/components/HomeKit";
+import { MobileApps } from "@/components/MobileApps";
 import { RobotSettings } from "@/components/RobotSettings";
 import { Mqtt } from "@/components/Mqtt";
 import { OneTimeCode } from "@/components/OneTimeCode";
@@ -50,6 +51,7 @@ import { ErrorLine } from "@/components/WhatToDo";
 import { helpForError } from "@/lib/help";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { MinutesOption } from "@/components/MinutesOption";
+import { StirWhen } from "@/components/StirWhen";
 import { printerChanged } from "@/lib/printerModels";
 import { useI18n, type TextKey } from "@/lib/i18n";
 import { useIsWide } from "@/hooks/use-is-wide";
@@ -553,6 +555,15 @@ export default function Settings() {
                     onChange={(minutes) => keep({ stir_before_print: minutes })}
                   />
                 )}
+              {data.printer_link?.kind === "serial" &&
+                !!data.settings.stir_before_print &&
+                data.settings.stir_after_hours !== undefined && (
+                  <StirWhen
+                    hours={data.settings.stir_after_hours}
+                    disabled={saving !== null}
+                    onChange={(hours) => keep({ stir_after_hours: hours })}
+                  />
+                )}
             </Part>
           </Panel>
           <Panel key={`equipment-${replaced}`} name="equipment" tab={tab}>
@@ -561,6 +572,9 @@ export default function Settings() {
             </Part>
             <Part title={t("homekit.title")}>
               <HomeKit />
+            </Part>
+            <Part title={t("apps.title")}>
+              <MobileApps />
             </Part>
             <Part title={t("mqtt.title")}>
               <Mqtt />

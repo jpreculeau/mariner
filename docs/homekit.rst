@@ -19,7 +19,7 @@ sensors, enough for it to notify you and to start your automations:
        While the printer does not answer, it stays as it was, and Home says that it is not active.
    * - **Printer needs you**
      - For a minute, when there is something to do or to see: a print is over or was stopped;
-       it was paused for you to check that it holds; a print that waited, or whose file was
+       it was paused for you to check that it holds, or was not although it was due to be; a camera sees nothing growing under the plate any more (see :ref:`help-not-growing`); a print that waited, or whose file was
        sent to the printer first, was not started; the printer went silent in the middle of a
        print; or the heater, the fan or a robot does not do as it was told.
 

@@ -37,7 +37,9 @@ from flask import Blueprint, Response, jsonify, make_response, request
 from mariner import config
 from mariner.own_version import own_version
 from mariner.server import (
+    apps,
     cameras,
+    growth,
     home_assistant,
     mqtt,
     printer_access,
@@ -139,6 +141,13 @@ _PARTS: Dict[str, _Part] = {
         timelapse._KEPT_AS,
         dict,
         # Its settings are kept whole, in one go.
+        threading.Lock(),
+    ),
+    "growth": _Part(
+        growth.saved,
+        _nothing_secret(growth.restored),
+        growth._KEPT_AS,
+        dict,
         threading.Lock(),
     ),
 }
@@ -248,7 +257,13 @@ def _checked_prints(given: Any) -> Dict[str, Any]:
     }
     held: Dict[str, Any] = {_HISTORY: list(reversed(tasks.values()))}
     if _FILES in given:
-        held[_FILES] = files
+        versions = printed_files.read_versions(given[_FILES])
+        held[_FILES] = {
+            **files,
+            **printed_files.beside(
+                {name: one for name, one in versions.items() if name in files}
+            ),
+        }
     if (worn := _wear(given.get(_WEAR))) is not None:
         held[_WEAR] = worn
     return held
@@ -276,14 +291,20 @@ def _saved_prints() -> Dict[str, Any]:
 
 def _with_fewer_prints(prints: Dict[str, Any]) -> Dict[str, Any]:
     """*prints* without a quarter of them, those of longest ago."""
+    counts = prints.get(_FILES, {})
     files = sorted(
-        prints.get(_FILES, {}).items(), key=lambda one: -one[1]["last_end_time"]
+        # Without what is kept beside the counts.
+        (one for one in counts.items() if "last_end_time" in one[1]),
+        key=lambda one: -one[1]["last_end_time"],
     )
     fewer = {
         _HISTORY: prints[_HISTORY][: len(prints[_HISTORY]) * 3 // 4],
-        _FILES: dict(files[: len(files) * 3 // 4]),
+        _FILES: {
+            **dict(files[: len(files) * 3 // 4]),
+            **printed_files.beside(printed_files.read_versions(counts)),
+        },
     }
-    return {**prints, **fewer}
+    return _checked_prints({**prints, **fewer})
 
 
 @contextlib.contextmanager
@@ -527,4 +548,7 @@ def put_back() -> Response:
     restarts = settings._can_restart()
     if restarts:
         settings._stop_soon()
+    else:
+        # Nobody would see otherwise why the applications get no answer.
+        apps.is_set_up_anew()
     return jsonify({"to_type_again": missing, "restarts": restarts})

@@ -98,8 +98,41 @@ describe("Settings", () => {
       .mockResolvedValue({ ...shown, settings });
     renderSettings();
     fireEvent.click(await screen.findByLabelText(/^Stir the resin before/));
+    expect(screen.queryByLabelText("Before each print")).toBeNull();
     await waitFor(() =>
       expect(change).toHaveBeenCalledWith({ stir_before_print: 5 }),
+    );
+  });
+
+  it("has it stirred only once it has stood for long, if that is chosen", async () => {
+    const settings = {
+      ...shown.settings,
+      stir_before_print: 5,
+      stir_after_hours: 0,
+    };
+    const link = { kind: "serial" as const, address: "/dev/serial0" };
+    vi.mocked(api.settings).mockResolvedValue({
+      ...shown,
+      settings,
+      printer_link: link,
+    });
+    const change = vi.spyOn(api, "saveSettings").mockResolvedValue({
+      ...shown,
+      settings: { ...settings, stir_after_hours: 12 },
+      printer_link: link,
+    });
+    renderSettings();
+    expect(await screen.findByLabelText("Before each print")).toBeChecked();
+    expect(screen.queryByLabelText("Stood for at least")).toBeNull();
+    fireEvent.click(screen.getByLabelText(/^Only when the resin has stood/));
+    const hours = await screen.findByLabelText("Stood for at least");
+    expect(change).toHaveBeenCalledWith({ stir_after_hours: 12 });
+    await waitFor(() =>
+      expect(hours).toHaveAttribute("aria-disabled", "false"),
+    );
+    fireEvent.change(hours, { target: { value: "72" } });
+    await waitFor(() =>
+      expect(change).toHaveBeenLastCalledWith({ stir_after_hours: 72 }),
     );
   });
 
@@ -287,7 +320,14 @@ describe("Settings", () => {
     expect(under).toEqual({
       Upkeep: ["Upkeep"],
       Printer: ["Printer", "Prints"],
-      Equipment: ["Home Assistant", "HomeKit", "MQTT", "Robots", "Cameras"],
+      Equipment: [
+        "Home Assistant",
+        "HomeKit",
+        "Follow in a mobile app",
+        "MQTT",
+        "Robots",
+        "Cameras",
+      ],
       Resins: ["Resins"],
       Files: ["Files", "Slicers"],
       Access: ["Password", "Access keys", "One-time code", "Recent sign-ins"],

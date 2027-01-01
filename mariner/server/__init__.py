@@ -21,6 +21,7 @@ from mariner.server.app import (
     frontend_dist_directory,
 )
 from mariner.server import (
+    apps,
     arrival,
     auth,
     backup,
@@ -32,6 +33,7 @@ from mariner.server import (
     equipment,
     fan,
     following,
+    growth,
     heating,
     home_assistant,
     light,
@@ -48,7 +50,9 @@ from mariner.server import (
     sessions,
     settings,
     state,
+    supply,
     thermometer,
+    tidying,
     timelapse,
     tls,
     upkeep,
@@ -83,9 +87,13 @@ flask_app.register_blueprint(upkeep.upkeep_api)
 flask_app.register_blueprint(home_assistant.home_assistant_api)
 flask_app.register_blueprint(mqtt.mqtt_api)
 flask_app.register_blueprint(homekit.homekit_api)
+flask_app.register_blueprint(apps.apps_api)
 flask_app.register_blueprint(equipment.equipment_api)
 flask_app.register_blueprint(cameras.cameras_api)
 flask_app.register_blueprint(timelapse.timelapse_api)
+flask_app.register_blueprint(growth.growth_api)
+flask_app.register_blueprint(tidying.tidying_api)
+flask_app.register_blueprint(supply.supply_api)
 # Before the slicers' interfaces are set up: two of the settings changed
 # from the page are their switches.
 settings.note_what_runs()
@@ -426,8 +434,10 @@ def main() -> None:
     upkeep.start()
     cameras.start()
     timelapse.start()
+    growth.start()
     arrival.start()
     dropped.start()
+    supply.start()
 
     # A password that is lost is cleared by a file on the boot drive.
     auth.clear_if_asked_on_the_boot_drive()

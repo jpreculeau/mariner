@@ -114,12 +114,23 @@ export const fr: Record<TextKey, string> = {
   "settings.sdcp.hint":
     "Le protocole d'impression en réseau de Lychee Slicer et ChiTuBox\u00a0: découverte, fichiers et commandes sur les ports 3000 et 3030.",
   "settings.prints": "Impressions",
-  "settings.stir": "Remuer la résine avant chaque impression",
+  "settings.stir": "Remuer la résine avant d'imprimer",
   "settings.stir.hint":
     "Le plateau la remue une fois l'impression demandée, après l'attente de la bonne température s'il y en a une, et l'impression part ensuite. Seulement pour les impressions lancées depuis cette page, sur le réseau local\u00a0: vous pouvez choisir autrement à chaque fois. À activer une fois que vous l'avez vu faire depuis la page d'accueil.",
   "settings.adhesion": "Faire une pause pour vérifier l'accroche au plateau",
   "settings.adhesion.hint":
     "Une seule fois, quelques couches après le début des supports, pour ne laisser aucune marque sur la pièce. L'impression attend ensuite que vous la repreniez ou l'arrêtiez. Si Meepearl n'est pas sûr de l'endroit où sont les supports, il ne fait pas de pause. Vous pouvez choisir autrement à chaque impression lancée depuis la page.",
+  "settings.stir.when": "Quand",
+  "settings.stir.each": "Avant chaque impression",
+  "settings.stir.rested": "Seulement si la résine a reposé assez longtemps",
+  "settings.stir.rested.hint":
+    "Depuis la dernière impression ou le dernier brassage par le plateau. Si Meepearl ne peut pas le savoir, il propose de remuer.",
+  "settings.stir.hours": "A reposé au moins",
+  "settings.stir.hour": "{count}\u00a0heure",
+  "settings.stir.count": "{count}\u00a0heures",
+  "stir.stood.short": "Elle repose depuis moins d'une heure.",
+  "stir.stood.hours": "Elle repose depuis {count}\u00a0h.",
+  "stir.stood.days": "Elle repose depuis {count}\u00a0jours.",
   "stir.first": "Remuer d'abord la résine",
   "stir.first.hint":
     "Plateau vide, et rien de dur dans la cuve\u00a0: le plateau descend une fois jusqu'au film.",
@@ -130,6 +141,19 @@ export const fr: Record<TextKey, string> = {
   "adhesion.paused": "L'impression tient-elle au plateau\u00a0?",
   "adhesion.paused.text":
     "Allez voir\u00a0: Meepearl l'a mise en pause dans les supports pour cela. S'ils tiennent partout, reprenez. S'il en manque ou s'ils se sont décollés, arrêtez\u00a0: vous économisez la résine et le temps. L'impression reste en pause d'ici là.",
+  "supply.title.now":
+    "L'alimentation de l'ordinateur de Meepearl a faibli pendant cette impression",
+  "supply.title.last":
+    "L'alimentation de l'ordinateur de Meepearl a faibli pendant la dernière impression",
+  "supply.once": "Une fois, à {time}.",
+  "supply.once.least": "Au moins une fois, à {time}.",
+  "supply.many": "{count} fois, de {first} à {last}.",
+  "supply.many.least": "Au moins {count} fois, de {first} à {last}.",
+  "supply.risk":
+    "Si l'ordinateur s'éteint, l'imprimante n'a plus le fichier, et l'impression peut échouer.",
+  "supply.wait": "Laissez d'abord finir l'impression.",
+  "supply.do":
+    "Utilisez une alimentation prévue pour le Raspberry Pi. Si l'imprimante l'alimente, débranchez ce qui est sur son port USB, comme une caméra, ou donnez-lui sa propre alimentation\u00a0: jamais les deux à la fois.",
   "adhesion.searching":
     "Recherche dans le fichier de l'endroit où faire une pause pour vérifier l'accroche.",
   "adhesion.planned":
@@ -307,6 +331,46 @@ export const fr: Record<TextKey, string> = {
     "Le programme qui fait la vidéo manque. Sur l'ordinateur où tourne Meepearl\u00a0: sudo apt install ffmpeg",
   "timelapse.problem.no_video":
     "La vidéo d'une impression n'a pas pu être faite. Ses images sont gardées, et un nouvel essai aura lieu au prochain démarrage de Meepearl.",
+  "growth.title": "Avertir quand une impression ne grandit plus",
+  "growth.intro":
+    "Facultatif, et pas encore essayé sur une vraie impression. Une caméra regarde de temps en temps si quelque chose grandit sous le plateau. Si rien ne semble plus grandir, la page d'accueil le dit, et Home Assistant s'il est relié. C'est un avertissement, qui peut se tromper\u00a0: rien n'est mis en pause ni arrêté. Il ne dit rien des 45 premiers millimètres, et une impression de moins de 60\u00a0mm environ n'est pas surveillée\u00a0: pour le début, choisissez la pause qui vérifie l'accroche.",
+  "growth.notFollowed":
+    "Meepearl ne suit pas les impressions\u00a0: le fichier de configuration a coupé ce suivi. Aucune ne peut être surveillée.",
+  "growth.camera": "Caméra qui surveille les impressions",
+  "growth.none": "Aucune caméra",
+  "growth.save": "Enregistrer la caméra qui surveille",
+  "growth.saved": "Enregistré. Cela vaut à partir de la prochaine impression.",
+  "growth.watching":
+    "L'impression en cours est comparée à sa première image. Cela ne veut pas dire que tout va bien.",
+  "growth.cannot": "L'impression ne peut pas être surveillée en ce moment.",
+  "growth.why.no_video_tool":
+    "Le programme qui lit les images manque. Sur l'ordinateur où tourne Meepearl\u00a0: sudo apt install ffmpeg",
+  "growth.why.late":
+    "Elle était déjà en cours\u00a0: la première image est prise quand une impression commence.",
+  "growth.why.low":
+    "Le plateau était bas quand elle a commencé\u00a0: la première image est prise plateau à 60\u00a0mm de haut ou plus.",
+  "growth.why.no_height":
+    "L'imprimante ne dit pas à quelle hauteur est son plateau.",
+  "growth.why.no_lift":
+    "La caméra n'a pas donné d'image avec le plateau en haut de sa course.",
+  "growth.why.layers": "Meepearl ne peut pas lire les couches de son fichier.",
+  "growth.why.short":
+    "Elle est trop basse\u00a0: rien n'est conclu avant 45\u00a0mm, ni sans quelques images ensuite.",
+  "growth.why.not_read":
+    "L'ordinateur de Meepearl n'a pas pu lire l'image. Il manque peut-être de mémoire.",
+  "growth.why.dark": "Il y a trop peu de lumière, ou trop peu de contraste.",
+  "growth.why.changed":
+    "L'image est trop différente de la première\u00a0: une autre lumière, ou une caméra qui a bougé.",
+  "growth.title.now": "La caméra ne voit rien grandir sous le plateau",
+  "growth.title.last":
+    "La caméra n'a rien vu grandir sous le plateau pendant la dernière impression",
+  "growth.since": "Remarqué à {time}.",
+  "growth.do.now":
+    "L'impression continue\u00a0: Meepearl ne met rien en pause et n'arrête rien pour cela. Allez voir si la pièce est encore sur le plateau. La caméra peut se tromper.",
+  "growth.do.last":
+    "Si la pièce s'est décollée, cherchez ce qu'il en reste dans la cuve avant la prochaine impression.",
+  "growth.picture": "Voir les images",
+  "growth.seen": "Vu",
   "homekit.title": "HomeKit",
   "homekit.intro":
     "Montrer l'imprimante dans l'application Maison d'un iPhone ou d'un iPad. Maison peut alors vous dire qu'une impression commence ou finit, et que l'imprimante a besoin de vous. Rien dans Maison ne peut faire bouger l'imprimante ni lancer une impression.",
@@ -330,6 +394,59 @@ export const fr: Record<TextKey, string> = {
   "homekit.remove.title": "Retirer l'imprimante de Maison\u00a0?",
   "homekit.remove.text":
     "L'iPhone ne pourra plus la joindre. Supprimez ensuite aussi l'accessoire dans Maison\u00a0; les automatisations faites avec lui partent aussi.",
+  "apps.title": "Suivi dans une application mobile",
+  "apps.intro":
+    "Voir sur un téléphone où en est l'impression, la mettre en pause, la reprendre ou l'arrêter, avec l'application OctoApp ou OctoPod. Toutes deux sont faites pour OctoPrint, un autre logiciel pour imprimantes 3D\u00a0: Meepearl leur répond de la même façon. Aucune impression ne peut être lancée depuis elles.",
+  "apps.localOnly":
+    "Les applications se règlent seulement depuis le réseau local.",
+  "apps.enabled": "Répondre à ces applications",
+  "apps.address": "Adresse à donner à l'application",
+  "apps.how":
+    "Dans l'application, sur le même réseau, ajoutez une imprimante à cette adresse et demandez l'accès. La question s'affiche alors en haut de cette page.",
+  "apps.http":
+    "Cette page n'est pas en HTTPS\u00a0: la clé d'une application circule alors en clair sur votre réseau.",
+  "apps.https": "L'application doit accepter le certificat de cette page.",
+  "apps.problem.port_clash":
+    "Le port {port} est déjà celui d'une autre partie de Meepearl. Choisissez-en un autre sous [octoprint] dans le fichier config.toml, puis redémarrez Meepearl.",
+  "apps.problem.port_in_use":
+    "Le port {port} est pris par un autre programme de cet ordinateur. Choisissez-en un autre sous [octoprint] dans le fichier config.toml, puis redémarrez Meepearl.",
+  "apps.problem.certificate":
+    "Le certificat de la page ne peut pas être lu\u00a0: les applications n'ont pas de réponse.",
+  "apps.problem.other":
+    "Impossible de répondre aux applications pour l'instant\u00a0; le journal de Meepearl en dit plus.",
+  "apps.keys": "Applications qui ont une clé",
+  "apps.key.given": "Donnée le {date}.",
+  "apps.key.used": "Dernier usage le {date}.",
+  "apps.key.unused": "Pas encore utilisée.",
+  "apps.key.remove": "Retirer la clé",
+  "apps.key.remove.named": "Retirer la clé de «\u00a0{app}\u00a0»",
+  "apps.key.remove.title": "Retirer la clé de «\u00a0{app}\u00a0»\u00a0?",
+  "apps.key.remove.text":
+    "L'application n'a plus accès, tout de suite. Pour suivre à nouveau les impressions, elle devra demander une autre clé.",
+  "apps.key.letIn": "Autorisée. Elle doit encore venir chercher sa clé.",
+  "apps.key.letIn.remove": "Ne plus laisser entrer «\u00a0{app}\u00a0»",
+  "apps.key.wanted": "Si l'application demande une clé",
+  "apps.key.name": "Nom de l'application",
+  "apps.key.make": "Créer une clé",
+  "apps.key.made": "Clé à taper dans l'application",
+  "apps.key.made.hint":
+    "Copiez-la maintenant\u00a0: elle ne sera plus montrée.",
+  "apps.key.made.done": "Terminé",
+  "apps.copy": "Copier",
+  "apps.copied": "Copié",
+  "apps.notCopied":
+    "Le navigateur n'a pas copié. Le texte est sélectionné\u00a0: copiez-le vous-même.",
+  "apps.request":
+    "«\u00a0{app}\u00a0» demande à suivre vos impressions, depuis {address}",
+  "apps.request.above":
+    "«\u00a0{app}\u00a0» demande à suivre vos impressions. Répondez-lui en haut de la page.",
+  "apps.request.text":
+    "Elle verrait l'état de l'imprimante, les noms des fichiers et la caméra, et pourrait mettre une impression en pause, la reprendre ou l'arrêter. N'autorisez que si vous venez de le demander dans l'application.",
+  "apps.request.refuse": "Refuser",
+  "apps.request.allow": "Autoriser",
+  "apps.request.allowed": "«\u00a0{app}\u00a0» peut suivre vos impressions.",
+  "apps.request.refused":
+    "«\u00a0{app}\u00a0» est refusée, et n'est plus écoutée pendant une heure. Par erreur\u00a0? Dans les réglages, désactivez les réponses à ces applications, puis réactivez-les.",
   "mqtt.title": "MQTT",
   "mqtt.intro":
     "Dire à un courtier MQTT ce que fait l'imprimante, pour openHAB, Node-RED, Matterbridge ou Home Assistant. Meepearl ne fait qu'y parler\u00a0: rien de ce qui est envoyé au courtier ne peut faire bouger l'imprimante ni lancer une impression.",
@@ -531,6 +648,8 @@ export const fr: Record<TextKey, string> = {
     "Clés d'accès seules depuis Internet\u202f: désactivées",
   "journal.passkey_added": "Clé d'accès ajoutée",
   "journal.passkey_removed": "Clé d'accès supprimée",
+  "journal.app_key_given": "Clé donnée à une application",
+  "journal.app_key_removed": "Clé d'une application retirée",
   "journal.password_reset_cli":
     "Mot de passe effacé depuis un terminal de l'ordinateur",
   "journal.code_reset_cli":
@@ -962,8 +1081,8 @@ export const fr: Record<TextKey, string> = {
   "lastPrint.again": "Réimprimer",
   "printAgain.title": "Réimprimer",
   "printAgain.all": "Tout voir",
-  "prints.once": "1 fois",
-  "prints.times": "{count} fois",
+  "prints.once": "1\u00a0fois",
+  "prints.times": "{count}\u00a0fois",
   "prints.last": "Dernière fois le {date}",
   "prints.changedSince":
     "Le fichier a été modifié depuis\u00a0: le résultat peut différer.",
@@ -1166,6 +1285,29 @@ export const fr: Record<TextKey, string> = {
   "files.newFolder.create": "Créer",
   "files.newFolder.creating": "Création…",
   "files.newFolder.created": "Dossier créé",
+
+  // Faire de la place : des fichiers déjà imprimés, retirés sur demande
+  "tidy.open": "Faire de la place",
+  "tidy.short": "Il reste peu de place sur le disque.",
+  "tidy.title": "Faire de la place sur le disque",
+  "tidy.text":
+    "Ces fichiers ont été imprimés jusqu'au bout, celui imprimé il y a le plus longtemps d'abord. Un fichier supprimé ne peut pas être récupéré\u00a0: seules ses impressions restent dans l'historique.",
+  "tidy.files": "Fichiers déjà imprimés",
+  "tidy.none":
+    "Meepearl ne connaît ici aucun fichier imprimé jusqu'au bout. Vous pouvez en supprimer d'autres à la main\u00a0: ouvrez-les depuis la liste, puis leur menu.",
+  "tidy.frees": "Cela libère {size}\u00a0: il y aurait alors {free} de libres.",
+  "tidy.remove": "Supprimer des fichiers",
+  "tidy.remove.one": "Supprimer 1 fichier",
+  "tidy.remove.many": "Supprimer {count} fichiers",
+  "tidy.removing": "Suppression\u00a0: {number} sur {count}…",
+  "tidy.stop": "Interrompre",
+  "tidy.removed.none": "Aucun fichier n'a été supprimé.",
+  "tidy.removed.one": "1 fichier supprimé\u00a0: {size} de libérés.",
+  "tidy.removed.many": "{count} fichiers supprimés\u00a0: {size} de libérés.",
+  "tidy.failed": "N'ont pas pu être supprimés",
+  "tidy.failed.which": "N'ont pas pu être supprimés\u00a0: {files}",
+  "tidy.printerOff":
+    "Votre réponse vaut pour tous les fichiers qui restent à supprimer.",
 
   // Calibration : des objets à imprimer. Le même mot en anglais et en français.
   "testPieces.open": "Calibration",
@@ -1535,6 +1677,8 @@ export const fr: Record<TextKey, string> = {
   "error.no_picture": "Il n'y a pas d'image de cette caméra pour le moment.",
   "error.timelapse_not_valid":
     "Le timelapse n'a pas été changé. Vérifiez la caméra et la durée.",
+  "error.growth_not_valid":
+    "La caméra qui surveille les impressions n'a pas été changée. Choisissez-en une de la liste.",
   "error.no_timelapse": "Il n'y a plus de vidéo de cette impression.",
   "error.equipment_not_set_up":
     "Cet équipement n'est pas configuré dans les réglages de Meepearl.",
@@ -1634,9 +1778,11 @@ export const fr: Record<TextKey, string> = {
   "error.only_watched":
     "Cette imprimante est seulement suivie\u00a0: Meepearl montre ce qu'elle fait, et ne lui envoie rien. Servez-vous de son écran, ou du logiciel fourni avec elle.",
   "error.type_not_supported":
-    "Ce n'est pas un fichier que l'imprimante sait imprimer. Meepearl accepte\u00a0: {kinds}.",
+    "Ce n'est pas un fichier que l'imprimante sait imprimer. Elle accepte\u00a0: {kinds}.",
   "error.folder_gone":
     "Ce dossier n'est plus là\u00a0: il a été supprimé ou renommé depuis l'affichage de la liste.",
+  "error.file_replaced":
+    "Un autre fichier a pris ce nom depuis l'affichage de la liste\u00a0: rien n'a été supprimé.",
   "error.file_gone":
     "Ce fichier n'est plus là\u00a0: il a été supprimé ou renommé depuis l'affichage de la liste.",
   "error.folder_not_created":
@@ -1669,6 +1815,10 @@ export const fr: Record<TextKey, string> = {
     "Une clé d'accès se crée et s'utilise avec la page ouverte à son nom public en HTTPS, pas à une adresse.",
   "error.passkeys_full":
     "{count} clés d'accès sont déjà enregistrées, le maximum. Supprimez-en une d'abord.",
+  "error.app_keys_full":
+    "Le nombre maximal d'applications ayant une clé est atteint. Retirez-en une d'abord.",
+  "error.app_request_gone":
+    "Cette application n'attend plus de réponse. Refaites la demande depuis l'application.",
   "error.passkey_not_started":
     "Cette clé d'accès n'est plus en cours de création\u202f: cela a pris trop de temps, ou quelque chose a changé entre-temps. Recommencez.",
   "error.passkey_name_invalid":

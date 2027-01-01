@@ -199,6 +199,21 @@ class AdhesionTest(TestCase):
                 self._look()
                 expect(self._pauses()).to_equal(pauses)
 
+    def test_somebody_is_told_once_that_there_was_no_pause(self) -> None:
+        told = self.enterContext(patch("mariner.server.home_assistant.tell"))
+        for name, layers in (("too late", [20]), ("not obeyed", [11])):
+            with self.subTest(name):
+                told.reset_mock()
+                self._idle()
+                adhesion.forget()
+                printer_access.forget_everything()
+                self._start()
+                with self.assertLogs("mariner.server.adhesion", "WARNING"):
+                    self._print_layers(layers[0], 30)
+                expect(
+                    [c for c in told.mock_calls if c.args[0] == Event.CHECK_MISSED]
+                ).to_equal([call(Event.CHECK_MISSED, "foobar.ctb")])
+
     def test_too_late_is_said_and_stays_so(self) -> None:
         self._start()
         with self.assertLogs("mariner.server.adhesion", "WARNING"):
@@ -451,6 +466,44 @@ class AdhesionTest(TestCase):
                 self._print_layers(9, 14)
                 expect(self._pauses()).to_equal(pauses)
 
+    def test_no_pause_after_a_silence_is_told(self) -> None:
+        told = self.enterContext(patch("mariner.server.home_assistant.tell"))
+        half_answers = {
+            "none": None,
+            "no name": PrintStatus(state=PrinterState.PRINTING, counters_seen=True),
+            "no counters": PrintStatus(state=PrinterState.IDLE),
+        }
+        # Begun again lower: switched off, and another print of the file.
+        for half, goes_on_at, times in (
+            ("none", 9, 1),
+            ("none", 14, 1),
+            ("none", 1, 0),
+            ("no name", 9, 1),
+            ("no counters", 9, 1),
+        ):
+            with self.subTest(half=half, goes_on_at=goes_on_at):
+                told.reset_mock()
+                self._idle()
+                adhesion.forget()
+                printer_access.forget_everything()
+                self._start()
+                self.printer.pause_printing.reset_mock()
+                self._print_layers(1, 9)
+                self.printer.get_print_status.return_value = PrintStatus(
+                    state=PrinterState.CLOSED, silent=True
+                )
+                for _ in range(10):
+                    self._look()
+                answer = half_answers[half]
+                if answer is not None:
+                    adhesion.look(answer, "", None)
+                    expect(adhesion.under_way()).to_equal(True)
+                self._print_layers(goes_on_at, 30)
+                expect(self._pauses()).to_equal(0)
+                expect(
+                    [c.args[0] for c in told.mock_calls].count(Event.CHECK_MISSED)
+                ).to_equal(times)
+
     def test_layers_that_begin_again_are_another_print(self) -> None:
         for back_to, pauses in ((4, 1), (3, 0)):
             with self.subTest(back_to=back_to):
@@ -548,6 +601,7 @@ class AdhesionTest(TestCase):
         for name, wanted in (
             ("a.ctb", True),
             ("folder/A.CTB", True),
+            ("a.goo", True),
             ("a.cbddlp", False),
             ("a.fdg", False),
             ("a.ctb/b.fdg", False),

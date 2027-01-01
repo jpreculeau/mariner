@@ -34,6 +34,8 @@ _CHITU: FrozenSet[str] = frozenset({".ctb", ".cbddlp", ".fdg", ".photon"})
 # Those that are asked what they do, and told nothing.
 WATCHED = ("sdcp_first", "halot", "anycubic")
 _PRINTS: Dict[str, FrozenSet[str]] = {
+    # Its ``.goo`` files are those of the networked printers of ELEGOO.
+    "sdcp": _CHITU | {".goo"},
     "odyssey": frozenset({".sl1"}),
     "prusa_sl1": frozenset({".sl1", ".sl1s"}),
     **dict.fromkeys(WATCHED, frozenset()),

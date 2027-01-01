@@ -927,7 +927,7 @@ describe("Files", () => {
         pick(renderFiles(), new File(["x"], "model.STL"));
         expect(send).not.toHaveBeenCalled();
         expect(toast.error).toHaveBeenCalledWith(
-          "This is not a file the printer can print. Meepearl takes: .ctb, .fdg.",
+          "This is not a file the printer can print. It takes: .ctb, .fdg.",
           expect.stringMatching(/^errors\.error-/),
         );
       } finally {

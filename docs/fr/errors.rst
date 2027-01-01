@@ -130,6 +130,14 @@ La connexion
      - ``passkey_sign_in_expired``
      - Appuyez de nouveau sur « Utiliser une clé d'accès ». Voir :ref:`Clés d'accès et connexion`.
 
+   * - Le nombre maximal d'applications ayant une clé est atteint. Retirez-en une d'abord.
+     - ``app_keys_full``
+     - 20 applications ont une clé. Retirez-en une qui ne sert plus, puis laissez entrer la nouvelle. Voir :ref:`help-apps-link`.
+
+   * - Cette application n'attend plus de réponse. Refaites la demande depuis l'application.
+     - ``app_request_gone``
+     - Elle a attendu plus de cinq minutes, a eu sa réponse depuis une autre page, ou Meepearl a redémarré. Refaites la demande depuis l'application. Voir :ref:`help-apps-link`.
+
    * - *un nombre* clés d'accès sont déjà enregistrées, le maximum. Supprimez-en une d'abord.
      - ``passkeys_full``
      - Supprimez une clé que vous n'utilisez plus, puis ajoutez la nouvelle. Voir :ref:`Supprimer une clé d'accès`.
@@ -204,7 +212,7 @@ Fichiers et envois
 
    * - Il n'y a pas assez de place pour enregistrer ce fichier. Libérez de la place et envoyez-le de nouveau.
      - ``upload_not_stored``
-     - Libérez de la place à deux endroits, puis envoyez de nouveau le fichier : sur le disque où sont gardés les fichiers à imprimer, et sur le disque du Raspberry Pi qui fait tourner Meepearl, où le fichier attend pendant son arrivée (``/var/tmp`` sauf si ``spool_directory`` sous ``[http]`` désigne un autre endroit). À cet endroit, un fichier envoyé depuis la page web demande deux fois sa taille, un fichier envoyé par un trancheur, sa taille. Voir :doc:`troubleshooting`.
+     - Libérez de la place à deux endroits, puis envoyez de nouveau le fichier : sur le disque où sont gardés les fichiers à imprimer (voir :ref:`help-make-room`), et sur le disque du Raspberry Pi qui fait tourner Meepearl, où le fichier attend pendant son arrivée (``/var/tmp`` sauf si ``spool_directory`` sous ``[http]`` désigne un autre endroit). À cet endroit, un fichier envoyé depuis la page web demande deux fois sa taille, un fichier envoyé par un trancheur, sa taille. Voir :doc:`troubleshooting`.
 
    * - Les dossiers ne peuvent pas être imbriqués plus profondément.
      - ``folder_too_deep``
@@ -296,13 +304,17 @@ Fichiers et envois
      - ``only_watched``
      - Lancez, suspendez ou arrêtez l'impression depuis son propre écran. Voir :ref:`Imprimantes jointes par le réseau`.
 
-   * - Ce n'est pas un fichier que l'imprimante sait imprimer. Meepearl accepte : *les types de fichiers acceptés*.
+   * - Ce n'est pas un fichier que l'imprimante sait imprimer. Elle accepte : *les types de fichiers acceptés*.
      - ``type_not_supported``
      - Envoyez un fichier d'un des types que le message énumère. Voir :ref:`Noms de fichiers`.
 
    * - Ce dossier n'est plus là : il a été supprimé ou renommé depuis l'affichage de la liste.
      - ``folder_gone``
      - Rechargez la liste des fichiers et réessayez. Voir :ref:`Noms de fichiers`.
+
+   * - Un autre fichier a pris ce nom depuis l'affichage de la liste : rien n'a été supprimé.
+     - ``file_replaced``
+     - Regardez le fichier qui est là maintenant, et supprimez-le si vous n'en avez plus besoin. Voir :ref:`help-make-room`.
 
    * - Ce fichier n'est plus là : il a été supprimé ou renommé depuis l'affichage de la liste.
      - ``file_gone``
@@ -599,6 +611,10 @@ Changer les réglages
    * - Le timelapse n'a pas été changé. Vérifiez la caméra et la durée.
      - ``timelapse_not_valid``
      - Vérifiez la caméra et la durée, puis enregistrez de nouveau. Voir :doc:`cameras`.
+
+   * - La caméra qui surveille les impressions n'a pas été changée. Choisissez-en une de la liste.
+     - ``growth_not_valid``
+     - Choisissez une caméra de la liste, puis enregistrez de nouveau. Si elle a été retirée entre-temps, rechargez la page. Voir :ref:`help-not-growing`.
 
    * - Il n'y a plus de vidéo de cette impression.
      - ``no_timelapse``

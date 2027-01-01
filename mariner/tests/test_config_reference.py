@@ -844,6 +844,7 @@ class PageTest(PageChecks, TestCase):
             "printer_link",
             "printer_profile",
             "stir_before_print",
+            "stir_after_hours",
         }
         for name in set(waiting) | set(pages) | others:
             expect((name, f"``{name}``" in flat)).to_equal((name, True))

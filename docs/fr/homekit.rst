@@ -19,7 +19,7 @@ lui donne deux capteurs, ce qui suffit pour vous prévenir et lancer vos automat
        Tant que l'imprimante ne répond pas, il reste comme il était, et Maison le dit inactif.
    * - **Imprimante à voir**
      - Pendant une minute, quand il y a quelque chose à faire ou à voir : une impression est
-       finie ou a été arrêtée ; elle est en pause pour que vous vérifiiez son accroche ; une
+       finie ou a été arrêtée ; elle est en pause pour que vous vérifiiez son accroche, ou ne s'y est pas mise comme prévu ; une caméra ne voit plus rien grandir sous le plateau (voir :ref:`help-not-growing`) ; une
        impression qui attendait, ou dont le fichier était d'abord envoyé à l'imprimante, n'a
        pas été lancée ; l'imprimante ne répond plus en pleine impression ; ou le chauffage, la
        ventilation ou un robot ne fait pas ce qui lui a été demandé.

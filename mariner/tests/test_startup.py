@@ -62,8 +62,10 @@ class StartupTest(TestCase):
             server.upkeep,
             server.cameras,
             server.timelapse,
+            server.growth,
             server.arrival,
             server.dropped,
+            server.supply,
         ):
             started = patch.object(running, "start")
             started.start()
@@ -98,8 +100,10 @@ class StartupTest(TestCase):
         # Beside the others below: Python nests no more than twenty.
         for name, running in (
             ("waiting", server.waiting),
+            ("growth", server.growth),
             ("arrival", server.arrival),
             ("dropped", server.dropped),
+            ("supply", server.supply),
         ):
             started = patch.object(running, "start", side_effect=record(name))
             started.start()
@@ -174,10 +178,12 @@ class StartupTest(TestCase):
                 "upkeep",
                 "cameras",
                 "timelapse",
+                "growth",
                 # Before what notices the files that came another way: it is
                 # told of them.
                 "arrival",
                 "dropped",
+                "supply",
                 "serve",
             ],
         )

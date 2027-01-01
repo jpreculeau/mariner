@@ -13,10 +13,17 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Tuple
 
+from mariner.server.files import KeptVersion
+
 logger: logging.Logger = logging.getLogger(__name__)
 
 # Beyond, those printed longest ago are forgotten.
 MOST_FILES = 500
+
+# The versions are kept with the counts, under what is no name of a file. A
+# Meepearl that does not know them passes over it; it would not over one more
+# field in the count of a file, and lose that count.
+_BESIDE, _VERSIONS = "", "versions"
 
 COMPLETED, STOPPED, UNKNOWN = "completed", "stopped", "unknown"
 
@@ -30,6 +37,8 @@ class Ended:
     end_time: int
     # The name of its resin, where that was said.
     resin: Optional[str] = None
+    # Which file it was when it began, where that is known.
+    version: Optional[KeptVersion] = None
 
 
 @dataclass
@@ -79,6 +88,28 @@ def _read(kept: object) -> Optional[Printed]:
     return printed
 
 
+def beside(versions: Dict[str, KeptVersion]) -> Dict[str, object]:
+    """What is written of *versions* beside the counts; nothing of none."""
+    if not versions:
+        return {}
+    return {_BESIDE: {_VERSIONS: versions}}
+
+
+def read_versions(counts: Dict[str, object]) -> Dict[str, KeptVersion]:
+    """The versions kept beside *counts*, without what is not one."""
+    kept = counts.get(_BESIDE)
+    versions = kept.get(_VERSIONS) if isinstance(kept, dict) else None
+    if not isinstance(versions, dict):
+        return {}
+    return {
+        name: (one[0], one[1])
+        for name, one in versions.items()
+        if isinstance(one, (list, tuple))
+        and len(one) == 2
+        and all(type(n) is int for n in one)
+    }
+
+
 def moved_name(name: str, old: str, new: str) -> Optional[str]:
     """What the file *name* is called once *old*, it or a folder that holds
     it, is called *new*; None if it is neither."""
@@ -94,8 +125,10 @@ class PrintedFiles:
         """*history*: the prints known already, for when nothing was kept."""
         self._path = path
         self._files: Dict[str, Printed] = {}
+        # Which file it was that was last printed to its end under a name.
+        self._versions: Dict[str, KeptVersion] = {}
         if not self._load():
-            for ended in history:
+            for ended in sorted(history, key=lambda one: one.end_time):
                 self._add(ended)
 
     def _load(self) -> bool:
@@ -112,11 +145,14 @@ class PrintedFiles:
             printed = _read(entry)
             if printed is not None:
                 self._files[filename] = printed
+        self._versions = read_versions(kept)
         self._forget_the_oldest()
         return True
 
     def _add(self, ended: Ended) -> None:
         self._files.setdefault(ended.filename, Printed()).add(ended)
+        if ended.outcome == COMPLETED and ended.version is not None:
+            self._versions[ended.filename] = ended.version
         self._forget_the_oldest()
 
     def _forget_the_oldest(self) -> None:
@@ -125,6 +161,9 @@ class PrintedFiles:
                 self._files, key=lambda name: self._files[name].last_end_time
             )[-MOST_FILES:]
             self._files = {name: self._files[name] for name in newest}
+        self._versions = {
+            name: one for name, one in self._versions.items() if name in self._files
+        }
 
     def note(self, ended: Ended) -> None:
         self._add(ended)
@@ -140,6 +179,10 @@ class PrintedFiles:
         for name, moved_to in moved.items():
             # What was printed under that name before is no longer there.
             self._files[moved_to] = self._files.pop(name)
+            version = self._versions.pop(name, None)
+            self._versions.pop(moved_to, None)
+            if version is not None:
+                self._versions[moved_to] = version
         if moved:
             self._save()
 
@@ -148,9 +191,10 @@ class PrintedFiles:
         try:
             self._path.parent.mkdir(parents=True, exist_ok=True)
             with open(being_written, "w", encoding="utf-8") as file:
-                json.dump(
-                    {name: asdict(one) for name, one in self._files.items()}, file
-                )
+                kept: Dict[str, object] = {
+                    name: asdict(one) for name, one in self._files.items()
+                }
+                json.dump({**kept, **beside(self._versions)}, file)
                 file.flush()
                 # The printer is often switched off once its print is over, and
                 # the computer with it.
@@ -169,3 +213,6 @@ class PrintedFiles:
             key=lambda pair: pair[1].last_end_time,
             reverse=True,
         )
+
+    def completed_versions(self) -> Dict[str, KeptVersion]:
+        return dict(self._versions)
