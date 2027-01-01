@@ -7,9 +7,16 @@ Les commandes se tapent dans la session ``ssh`` ouverte à la fin de
 :doc:`flash-the-card`, sauf ``scp``, qui se lance sur votre ordinateur.
 
 .. note::
-   Ce logiciel est fourni « tel quel », sans garantie d'aucune sorte. Rien ne
-   garantit qu'il fonctionnera avec votre imprimante, ni qu'il ne
-   l'endommagera pas. Vous l'utilisez à vos risques et périls.
+   **Sans garantie ni assistance.**
+   Meepearl est un logiciel libre, fourni gratuitement et en l'état, sans garantie d'aucune sorte.
+   Vous l'installez et l'utilisez sous votre seule responsabilité, y compris pour les dommages causés
+   à l'imprimante, au matériel relié, aux impressions ou aux données. Dans toute la mesure permise
+   par la loi applicable, ses auteurs et contributeurs, ceux de Mariner compris, ne peuvent en être
+   tenus responsables ; rien ici n'écarte une garantie ou une responsabilité que la loi interdit d'exclure.
+
+   Aucune assistance n'est fournie : les tickets sont les bienvenus, sans engagement de réponse ni
+   de correction. La `licence MIT
+   <https://github.com/jpreculeau/meepearl/blob/master/LICENSE.txt>`_ s'applique.
 
 Quel fichier
 ------------

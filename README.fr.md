@@ -90,6 +90,17 @@ MSLA, et Meepearl leur parle de la même façon. Ce sont des modèles de ces mar
 La [liste des imprimantes](https://jpreculeau.github.io/meepearl/fr/supported-printers.html)
 donne les modèles.
 
+## Sans garantie ni assistance
+
+Meepearl est un logiciel libre, fourni gratuitement et en l'état, sans garantie d'aucune sorte.
+Vous l'installez et l'utilisez sous votre seule responsabilité, y compris pour les dommages causés
+à l'imprimante, au matériel relié, aux impressions ou aux données. Dans toute la mesure permise
+par la loi applicable, ses auteurs et contributeurs, ceux de Mariner compris, ne peuvent en être
+tenus responsables ; rien ici n'écarte une garantie ou une responsabilité que la loi interdit d'exclure.
+
+Aucune assistance n'est fournie : les tickets sont les bienvenus, sans engagement de réponse ni
+de correction. La [licence MIT](LICENSE.txt) s'applique.
+
 ## Appel à l'aide : essayez-le sur votre imprimante
 
 Ce que Meepearl ajoute à Mariner est fait par une seule personne, qui n'a qu'une imprimante :

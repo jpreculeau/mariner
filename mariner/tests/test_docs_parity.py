@@ -179,7 +179,7 @@ NUMBER: re.Pattern[str] = re.compile(r"(?<![^\W\d])\d+(?:\.\d+)*")
 DIFFERENT_NUMBERS: Dict[Tuple[str, str], Tuple[List[str], List[str]]] = {
     ("https", "Another port, or no HTTPS"): (["1024"], []),
     ("password-and-settings", "Adding an access key"): ([], ["3"]),
-    ("troubleshooting", "Access keys and signing in"): ([], ["3"]),
+    ("troubleshooting", "An access key cannot be added"): ([], ["3"]),
 }
 
 

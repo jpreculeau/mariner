@@ -28,7 +28,8 @@ Ce qu'elles montrent et ce qu'elles peuvent faire
      - Listés ; le détail d'un fichier dit combien de temps il prend. Ni envoyés, ni déplacés, ni
        supprimés depuis là.
    * - Pause, reprise, arrêt
-     - Oui.
+     - Oui, sauf pour une imprimante que Meepearl ne fait que suivre (voir
+       :ref:`Imprimantes jointes par le réseau`).
    * - Lancer une impression
      - Non. La page de Meepearl demande d'abord si le plateau est vide et ce que l'impression doit
        attendre ; une application passerait outre.

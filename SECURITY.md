@@ -8,8 +8,9 @@ of a Meepearl: an issue is public. Report it in private instead, from the
 ("Report a vulnerability"). Say which version it is, how Meepearl is installed,
 and how to see the flaw.
 
-Meepearl is made by one person in their free time. Expect an answer within two
-weeks, and to be told what comes of it. Once it is fixed, the flaw is told in an
+Meepearl is made by one person in their free time. The aim is to answer within
+two weeks and to say what comes of it, without commitment. Once it is fixed, the
+flaw is told in an
 [advisory](https://github.com/jpreculeau/meepearl/security/advisories) and in
 [CHANGELOG.md](CHANGELOG.md), with your name if you wish.
 
