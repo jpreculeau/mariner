@@ -174,8 +174,8 @@ même liaison série que celle de l'interface web.
 
 Pendant une impression, ChiTuBox montre l'imprimante comme **Busy** (occupée).
 Meepearl, lui, accepte toujours un nouveau fichier envoyé par un client.
-L'impression en cours lui fait seulement refuser de remplacer le fichier imprimé
-ou, quand il ne peut pas savoir lequel c'est, tout fichier déjà présent.
+Pendant l'impression, il refuse aussi de remplacer le fichier imprimé ou, quand
+il ne peut pas savoir lequel c'est, tout fichier déjà présent.
 
 .. figure:: ../_static/sdcp/chitubox-printer-busy.png
    :alt: La fenêtre Network Sending, avec l'imprimante occupée

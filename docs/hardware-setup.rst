@@ -55,7 +55,8 @@ on the board's RX damages it.
 On an Elegoo Saturn S, the serial port is the connector J6 of the controller board: GND,
 TX, RX and 5 V. Two owners wired theirs to it, one of whom `wrote down the wires
 <https://github.com/Lippy1968/SaturnP4/blob/main/docs/BRINGUP.md>`_. Go by what is printed
-on your board, not by the colours of the wires.
+on your board, not by the colours of the wires. That owner's computer has its own
+supply, and the 5 V of J6 is left unconnected there: the warning below says when it can be used.
 
 .. warning::
 

@@ -36,7 +36,8 @@ asks for the password of the shared folder, twice, without showing it. Samba rea
 the script never sees it. Take at least 12 characters, and not Meepearl's password: computers
 and phones keep this one.
 
-A Samba that the script installed turns away every address that is not local. A Samba that was
+A Samba that the script installed answers the local network alone, over IPv4: it opens no IPv6
+port, and an address that is not local gets no answer. A Samba that was
 there before keeps its own settings: it refuses this folder to those addresses, but still
 answers them. Keep a firewall in that case, such as :ref:`Meepearl's <A firewall for the
 Internet>`.
@@ -118,8 +119,12 @@ The folder is no longer shared, and its password is removed, unless Samba alread
 ``meepearl``. The files stay.
 
 A Samba that the script installed is stopped, unless you have given it another share or another
-account since: it then keeps running, for local addresses only. ``sudo apt remove samba``
-removes it. A Samba that was there before keeps running as before.
+account since: it then keeps running, for local IPv4 addresses only. ``sudo apt remove samba``
+removes it. If you install Samba again for a use of your own, what keeps it to the
+local network is still there. To take it away, remove the line
+``include = /etc/samba/meepearl.conf`` from ``/etc/samba/smb.conf``, then the files
+``/etc/samba/meepearl.conf`` and ``/etc/systemd/system/smbd.service.d/meepearl.conf``, switch
+Samba on with ``sudo systemctl enable smbd.service``, and restart the board. A Samba that was there before keeps running as before.
 
 .. _help-network-folder-trouble:
 
@@ -134,8 +139,9 @@ asks for nothing.
 
 .. rubric:: The computer is refused, sometimes before any password is asked
 
-The folder answers local addresses only. By its name, a computer can reach the board at its
-Internet address (IPv6), which is not local. Use the numeric address here too.
+The folder answers local addresses only. By its name, a computer can try the board's Internet
+address (IPv6) first, which is not local. Use the numeric address here too. A computer that has
+no IPv4 address cannot open a folder served by the Samba that the script installed.
 
 .. rubric:: The password is refused
 

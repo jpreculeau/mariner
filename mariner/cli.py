@@ -18,6 +18,7 @@ import time
 from typing import Callable, Dict, List, Optional, Tuple, Union
 
 from mariner import config, internet_check, passwords, totp, webauthn
+from mariner.own_version import own_version
 
 _USAGE = """usage: meepearl                  start Meepearl
        meepearl set-password     choose Meepearl's password, typed here
@@ -30,7 +31,8 @@ _USAGE = """usage: meepearl                  start Meepearl
        meepearl reset-passkeys   remove every access key, and the setting that
                                  accepts only them from the Internet
        meepearl check-internet   look, without changing anything, at what is left
-                                 to do to be reached from the Internet"""
+                                 to do to be reached from the Internet
+       meepearl --version        say which version this is"""
 
 
 def _serve() -> None:
@@ -1035,6 +1037,9 @@ def main() -> None:
     arguments = sys.argv[1:]
     if not arguments:
         _serve()
+        return
+    if arguments == ["--version"]:
+        print(f"meepearl {own_version()}")
         return
     _say_what_the_settings_passed_over()
     if arguments == ["reset-password"]:

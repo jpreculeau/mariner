@@ -218,6 +218,9 @@ If you share the folder of the files, stop sharing it first:
    What Meepearl has kept since the installation, such as a new password or the latest prints,
    is not in the backup. It stays in the folder set aside.
 
+Run these one by one. If ``apt install`` fails, stop there: the commands after it take
+Meepearl's settings away.
+
 .. code-block:: console
 
    $ sudo systemctl disable --now meepearl meepearl-firewall meepearl-acme-renew.timer
@@ -340,6 +343,9 @@ What a purge removes
      - What the renewal keeps: its account, the certificate and its key.
    * - ``/etc/apt/sources.list.d/meepearl-backports.sources``
      - The source of Debian's backports, only when the script wrote it.
+   * - ``/etc/systemd/system/smbd.service.d/meepearl.conf``
+     - What keeps a Samba that the script installed to the local network. It stays
+       in the same case as the file below.
    * - ``/etc/samba/meepearl.conf``
      - The settings of the shared folder. The line that names them in Samba's own
        settings goes too, and so does the password of the folder, unless Samba
@@ -403,6 +409,9 @@ is ``/boot`` in place of ``/boot/firmware``. On Armbian the files are
 .. warning::
    Each command below puts a file back as it was when the script first changed
    it. Whatever you changed in that file since is lost.
+
+If you came from Mariner, the copies may be named ``.mariner.bak``: ``ls`` shows
+which ones you have.
 
 .. code-block:: console
 

@@ -57,7 +57,9 @@ class _WithABroker(TestCase):
             patch("mariner.config._get_config", return_value={}),
             patch("mariner.server.auth.let_in", return_value=True),
             patch("mariner.server.mqtt.EVERY_SECS", 0.02),
-            patch("mariner.server.mqtt.TIMEOUT_SECS", 0.5),
+            # Long enough for a computer that is busy: shorter where nothing is
+            # to come.
+            patch("mariner.server.mqtt.TIMEOUT_SECS", 5.0),
             patch.dict(app.config, WTF_CSRF_ENABLED=False),
         ):
             self.enterContext(replaced)
@@ -567,8 +569,10 @@ class TellingTest(_WithABroker):
         other = Broker(self)
         self.there._listening.close()
         self.there.answer = None
-        self._save(port=other.port)
-        until(lambda: "meepearl/availability" in other.kept)
+        # The one that is gone is waited for; the next is tried again and again.
+        with patch("mariner.server.mqtt.TIMEOUT_SECS", 0.5):
+            self._save(port=other.port)
+            until(lambda: "meepearl/availability" in other.kept)
         left = [said for said in messages(self.warned) if "is left" in said]
         expect(len(left)).to_equal(1)
 
@@ -609,7 +613,8 @@ class TrialTest(_WithABroker):
         self.there.answer = 5
         expect(self._try()).to_equal("refused")
         self.there.answer = None
-        expect(self._try()).to_equal("no_answer")
+        with patch("mariner.server.mqtt.TIMEOUT_SECS", 0.5):
+            expect(self._try()).to_equal("no_answer")
         # As a secured port that is spoken to in the clear.
         self.there.hangs_up = "at once"
         expect(self._try()).to_equal("no_answer")

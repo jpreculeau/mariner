@@ -1054,8 +1054,9 @@ POSTRM_PURGE = [
     "systemctl disable --now smbd.service >/dev/null 2>&1 || true",
     'elif [ "$ours" = closed ]; then',
     "used=yes",
-    'echo "Samba goes on, since it has another use. /etc/samba/meepearl.conf'
-    ' is kept: it closes Samba to addresses that are not local."',
+    'echo "Samba goes on, since it has another use. What closes it to'
+    " addresses that are not local is kept: /etc/samba/meepearl.conf and, if it is"
+    ' there, /etc/systemd/system/smbd.service.d/meepearl.conf."',
     "else",
     'echo "Samba, which meepearl-setup-pi had installed, goes on, since it has'
     ' another use."',
@@ -1074,6 +1075,15 @@ POSTRM_PURGE = [
     "fi",
     'if [ -z "$used" ]; then',
     "rm -f /etc/samba/meepearl.conf",
+    "limited=",
+    "if [ -e /etc/systemd/system/smbd.service.d/meepearl.conf ]; then limited=yes; fi",
+    "rm -f /etc/systemd/system/smbd.service.d/meepearl.conf",
+    "rmdir /etc/systemd/system/smbd.service.d 2>/dev/null || true",
+    "if [ -d /run/systemd/system ]; then",
+    "systemctl daemon-reload >/dev/null 2>&1 || true",
+    'if [ -n "$limited" ]; then systemctl try-restart smbd.service'
+    " >/dev/null 2>&1 || true; fi",
+    "fi",
     "fi",
 ]
 # Every line of the postrm that is not a comment or blank, as it must be:
@@ -1142,6 +1152,7 @@ class PostrmTextTest(TestCase):
         "/etc/meepearl/config.d/50-certificate.toml",
         "/etc/apt/sources.list.d/meepearl-backports.sources",
         "/etc/samba/meepearl.conf",
+        "/etc/systemd/system/smbd.service.d/meepearl.conf",
     }
 
     def text(self) -> str:
@@ -1290,6 +1301,10 @@ class PostrmTextTest(TestCase):
                 (root / name).mkdir()
             part = part.replace("/etc/samba", str(root / "samba"))
             part = part.replace("/run/systemd/system", str(root / "system"))
+            part = part.replace("/etc/systemd/system", str(root / "units"))
+            limits = root / "units/smbd.service.d/meepearl.conf"
+            limits.parent.mkdir(parents=True)
+            limits.write_text("[Service]\n")
             expect(re.findall(r"(?<![\w/.-])/(?:etc|run|var|usr)/", part)).to_equal([])
             other = f"[homes]\n{settings}"
             line = f"include = {root}/samba/meepearl.conf\n"
@@ -1324,6 +1339,12 @@ class PostrmTextTest(TestCase):
             expect((done.stderr, done.returncode)).to_equal(("", 0))
             calls = (root / "calls").read_text()
             kept = (root / "samba/smb.conf").read_text().replace(line, "<line>")
+            # The limits of the service go, or stay, with the file; the folder
+            # that held them goes with them.
+            expect(limits.exists()).to_equal(shared.exists())
+            expect(limits.parent.exists()).to_equal(shared.exists())
+            told = "systemctl daemon-reload  \nsystemctl try-restart smbd.service "
+            expect(told in calls).to_equal(not shared.exists())
             return (
                 calls,
                 kept,
@@ -2299,15 +2320,19 @@ class CheckMaintainerScriptsTest(TestCase):
             self._fails_saying(
                 "postrm stops a unit outside a block", postrm=good.replace(stop, other)
             )
-        told = "try-reload-or-restart smbd.service"
-        expect(good.count(told)).to_equal(1)
-        self._fails_saying(
-            "postrm starts a unit by hand",
-            postrm=good.replace(told, told.replace("smbd", "meepearl")),
-        )
-        # At a purge, and at nothing else.
         purge = good.split("  purge)\n", 1)[1].split("\n  ;;\n", 1)[0]
-        expect(stop in purge and told in purge).to_equal(True)
+        for told in (
+            "systemctl try-reload-or-restart smbd.service",
+            "systemctl try-restart smbd.service",
+        ):
+            expect(good.count(told)).to_equal(1)
+            self._fails_saying(
+                "postrm starts a unit by hand",
+                postrm=good.replace(told, told.replace("smbd", "meepearl")),
+            )
+            # At a purge, and at nothing else.
+            expect(told in purge).to_equal(True)
+        expect(stop in purge).to_equal(True)
 
     def test_it_fails_on_a_disable_or_a_mask_that_stops_it_now(self) -> None:
         for line in (

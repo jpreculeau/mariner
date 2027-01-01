@@ -44,7 +44,7 @@ case "$1" in
         systemctl disable --now smbd.service >/dev/null 2>&1 || true
       elif [ "$ours" = closed ]; then
         used=yes
-        echo "Samba goes on, since it has another use. /etc/samba/meepearl.conf is kept: it closes Samba to addresses that are not local."
+        echo "Samba goes on, since it has another use. What closes it to addresses that are not local is kept: /etc/samba/meepearl.conf and, if it is there, /etc/systemd/system/smbd.service.d/meepearl.conf."
       else
         echo "Samba, which meepearl-setup-pi had installed, goes on, since it has another use."
       fi
@@ -56,8 +56,18 @@ case "$1" in
       if [ -d /run/systemd/system ]; then systemctl try-reload-or-restart smbd.service >/dev/null 2>&1 || true; fi
       if command -v smbcontrol >/dev/null 2>&1; then smbcontrol smbd close-share meepearl >/dev/null 2>&1 || true; fi
     fi
+    # What systemd was told of that Samba goes with the file, or stays with it.
     if [ -z "$used" ]; then
       rm -f /etc/samba/meepearl.conf
+      limited=
+      if [ -e /etc/systemd/system/smbd.service.d/meepearl.conf ]; then limited=yes; fi
+      rm -f /etc/systemd/system/smbd.service.d/meepearl.conf
+      rmdir /etc/systemd/system/smbd.service.d 2>/dev/null || true
+      if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload >/dev/null 2>&1 || true
+        # One that goes on is held to it until it starts again.
+        if [ -n "$limited" ]; then systemctl try-restart smbd.service >/dev/null 2>&1 || true; fi
+      fi
     fi
   ;;
 

@@ -52,6 +52,8 @@ Les commandes
    * - ``meepearl check-internet``
      - Regarde, sans rien modifier, ce qu'il reste à faire pour être joint
        depuis Internet. Voir :ref:`Vérifier depuis le Raspberry Pi`.
+   * - ``meepearl --version``
+     - Dit quelle version est installée.
 
 Qui les lance
 ~~~~~~~~~~~~~
@@ -70,8 +72,8 @@ dossier, ou ne peut pas y écrire, elle le dit, dit si ``sudo`` aiderait, et ne
 change rien.
 
 Aucune n'a besoin que Meepearl soit en marche, et aucune ne le démarre. Avant de
-faire quoi que ce soit, chacune dit quels fichiers de réglages elle a écartés,
-s'il y en a (voir :doc:`la référence de la configuration <configuration>`).
+faire quoi que ce soit, chacune, sauf ``--version``, dit quels fichiers de
+réglages elle a écartés, s'il y en a (voir :doc:`la référence de la configuration <configuration>`).
 
 Ce que chaque commande demande et fait
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

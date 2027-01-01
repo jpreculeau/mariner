@@ -170,7 +170,8 @@ encore fait.
 * Un mot de passe déjà choisi n'est pas redemandé : le script le dit, et indique
   que ``sudo meepearl set-password`` le change.
 * Avant de modifier un fichier pour la première fois, le script en garde une copie
-  à côté, sous le nom ``<file>.meepearl.bak``. Une relance ne remplace jamais cette
+  à côté, sous le nom ``<file>.meepearl.bak`` (``<file>.mariner.bak`` si elle date
+  d'avant le paquet ``meepearl``). Une relance ne remplace jamais cette
   copie. Pour remettre un fichier comme il était, recopiez sa sauvegarde par-dessus :
 
   .. code-block:: console
