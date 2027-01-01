@@ -312,7 +312,9 @@ describe("AccessKeys", () => {
       await waitFor(() =>
         expect(start).toHaveBeenCalledWith(
           "pw",
-          expect.stringMatching(/^Key added .*2026/),
+          expect.stringMatching(
+            new RegExp(`^Key added .*${new Date().getFullYear()}`),
+          ),
         ),
       );
     });
