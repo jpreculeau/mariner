@@ -6,6 +6,7 @@ Source: https://github.com/mariner3d/mariner
 Files: *
 Copyright: 2020 Luiz Ribeiro <luizribeiro@gmail.com>
            2023-2026 Alejandro Mora <mail@alejandro.md>
+           2026-2027 Jean-Philippe Reculeau
 License: MIT
 
 Files: mariner/vendor/pyhap/*
