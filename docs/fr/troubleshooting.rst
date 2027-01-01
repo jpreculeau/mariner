@@ -4,7 +4,8 @@ Dépannage
 Problèmes courants
 ------------------
 
-.. rubric:: Meepearl ne tourne pas après l'installation
+Meepearl ne tourne pas après l'installation
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Une nouvelle installation du paquet ne démarre pas Meepearl : il démarre une fois son mot de
 passe choisi. D'ici là, ``systemctl status meepearl`` le montre ``inactive`` et ``disabled``
@@ -18,7 +19,8 @@ Une mise à jour redémarre un Meepearl qui tournait, et laisse arrêté celui q
 aucun mot de passe n'a encore été choisi, elle dit comment en choisir un (``sudo meepearl
 set-password``).
 
-.. rubric:: Wi-Fi lent
+Wi-Fi lent
+~~~~~~~~~~
 
 Si l'envoi de fichiers ou la page sont lents :
 
@@ -35,7 +37,8 @@ Si l'envoi de fichiers ou la page sont lents :
 
 .. _help-under-voltage:
 
-.. rubric:: L'alimentation a faibli pendant une impression
+L'alimentation a faibli pendant une impression
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 La page d'accueil et, s'il est relié, Home Assistant le disent quand l'ordinateur qui fait
 tourner Meepearl est en sous-tension alors qu'une impression est en cours. S'il s'éteint ou
@@ -57,7 +60,8 @@ ordinateur qui s'éteint d'un coup n'a le temps de rien noter, et après un red�
 d'une impression, la page dit **Au moins** tant de fois. Pas encore vu lors d'une vraie
 sous-tension.
 
-.. rubric:: Disk init fail
+Disk init fail
+~~~~~~~~~~~~~~
 
 Si l'imprimante renvoie ``//Disk init fail!\r\n`` (« échec d'initialisation du disque »), elle
 ne voit pas le disque virtuel que partage le Raspberry Pi : le mode « gadget USB » de Linux
@@ -78,13 +82,15 @@ Les causes habituelles :
   <https://en.wikipedia.org/wiki/Raspberry_Pi#Specifications>`_ (en anglais).
 
 
-.. rubric:: No such file or directory: /dev/serial0
+No such file or directory: /dev/serial0
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Cette ligne (« aucun fichier ou dossier de ce nom »), dans le journal du service ``meepearl``
 (``journalctl -u meepearl``), veut dire que le port série n'est pas configuré : voir
 :ref:`Configurer le port série`.
 
-.. rubric:: Meepearl ne démarre pas : un port est utilisé
+Meepearl ne démarre pas : un port est utilisé
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Quand un autre programme utilise déjà un port dont Meepearl a besoin (celui qui
 est sous ``[http]``, et celui qui est sous ``[https]`` là où la page est servie
@@ -103,7 +109,8 @@ La même ligne, avec « needs rights Meepearl is not given » (demande des dro
 Meepearl n'a pas) dedans, est écrite quand le port réglé est inférieur à 1024 :
 choisissez 1024 ou plus.
 
-.. rubric:: Une ligne dit qu'un fichier de réglages « is not read »
+Une ligne dit qu'un fichier de réglages « is not read »
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Une ligne comme « /etc/meepearl/config.d/10-name.toml is not read: it does not belong to root »
 (ce fichier n'est pas lu : il n'appartient pas à root) nomme un fichier de
@@ -119,7 +126,8 @@ valide. Corrigez, puis redémarrez Meepearl avec ``sudo systemctl restart meepea
 Noms de fichiers
 ----------------
 
-.. rubric:: Un envoi est refusé avec l'erreur 400
+Un envoi est refusé avec l'erreur 400
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Meepearl garde un fichier sous le nom qu'on lui a donné, pour que le même nom
 serve à le lister, à l'imprimer et à le supprimer. Les espaces, les accents, les
@@ -152,7 +160,8 @@ nom est un de ceux que Meepearl réserve aux transferts en cours
 (``.upload-<random>.part`` et ``.sdcp_uploads``, en majuscules ou en
 minuscules).
 
-.. rubric:: Remplacer un fichier
+Remplacer un fichier
+~~~~~~~~~~~~~~~~~~~~
 
 Envoyer un fichier dont le nom existe déjà le remplace. Le nouveau fichier est
 d'abord écrit sous un nom temporaire (``.upload-<random>.part``), que la liste
@@ -163,7 +172,8 @@ un trancheur par SDCP sont assemblés de la même façon, dans un dossier
 qui en reste après une coupure de courant est supprimé au prochain démarrage de
 Meepearl.
 
-.. rubric:: Un fichier ne peut pas être remplacé ni supprimé (erreur 409)
+Un fichier ne peut pas être remplacé ni supprimé (erreur 409)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 L'imprimante lit son fichier couche par couche pendant toute l'impression.
 Meepearl ne modifie donc un fichier existant que lorsque l'imprimante confirme
@@ -203,7 +213,8 @@ Meepearl que depuis UVtools et depuis un trancheur qui envoie par le réseau :
 Dans les cinq cas, un fichier peut toujours être enregistré sous un **nouveau
 nom**, puisque rien ne peut lire un fichier qui n'existe pas encore.
 
-.. rubric:: Modifier un fichier quand l'imprimante est éteinte
+Modifier un fichier quand l'imprimante est éteinte
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Une imprimante éteinte ne peut pas dire qu'elle n'imprime pas : le dernier refus
 ci-dessus s'applique donc aussi quand l'imprimante est éteinte exprès. Ce refus,
@@ -227,7 +238,8 @@ et aucun autre, peut être levé :
   confirmer : pour eux, le refus reste. Utilisez la page de Meepearl, ou
   enregistrez le fichier sous un nouveau nom.
 
-.. rubric:: Ce que reçoivent les clients
+Ce que reçoivent les clients
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 La page de Meepearl montre la raison dans une notification. L'API web répond avec
 le statut 409 et un corps JSON :
@@ -251,7 +263,8 @@ autre interface à ce moment-là.
    peut pas protéger un fichier contre une modification par d'autres moyens, comme
    un autre ordinateur qui écrit sur le même support de stockage.
 
-.. rubric:: Un transfert depuis un trancheur est refusé ou disparaît
+Un transfert depuis un trancheur est refusé ou disparaît
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Les trancheurs envoient un fichier par le réseau (SDCP) en morceaux. Meepearl
 distingue les morceaux de chaque transfert par l'adresse de l'ordinateur qui les
@@ -276,7 +289,8 @@ place, et des morceaux qui arrivent encore du premier peuvent finir dans son
 fichier. Les trancheurs qui demandent que la somme de contrôle soit vérifiée sont
 protégés : le fichier est alors refusé.
 
-.. rubric:: Meepearl dit « Meepearl ne répond pas au nom sous lequel cette page a été ouverte. » (erreur 403, ``host_not_allowed``)
+Meepearl dit « Meepearl ne répond pas au nom sous lequel cette page a été ouverte. » (erreur 403, ``host_not_allowed``)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Meepearl répond à son adresse IP et aux noms en usage sur un réseau local : un mot seul comme
 ``meepearl``, le nom de l'ordinateur sur lequel il tourne, ou un nom qui se termine par
@@ -298,7 +312,8 @@ N'ajoutez donc un nom que si c'est un nom que vous, votre box ou votre VPN avez
 donné à l'imprimante ; si cette erreur s'est affichée à l'ouverture d'un lien et
 que vous ne connaissez pas le nom, ne touchez pas au réglage.
 
-.. rubric:: Une demande est refusée comme venant d'un autre site (erreur 403, ``cross_site_request``)
+Une demande est refusée comme venant d'un autre site (erreur 403, ``cross_site_request``)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Pour ce refus, celui d'avant et celui d'après, le journal de Meepearl dit qui a
 été refusé et ce que la demande disait d'elle-même (``journalctl -u
@@ -330,7 +345,8 @@ Meepearl ne s'affiche pas à l'intérieur d'une autre page, un tableau de bord p
 exemple : une page capable de le faire pourrait poser ses propres boutons
 par-dessus ceux de Meepearl.
 
-.. rubric:: Une adresse de trancheur est refusée à un navigateur ou à un script (erreur 403, ``browser_not_served``)
+Une adresse de trancheur est refusée à un navigateur ou à un script (erreur 403, ``browser_not_served``)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Les adresses sous ``/uvtools`` sont pour les trancheurs. Elles agissent sur une
 simple demande, qu'une page quelconque peut faire envoyer par un navigateur au
@@ -351,7 +367,8 @@ un verrou : si le réseau de l'imprimante contient des appareils ou des personn
 en qui vous n'avez pas confiance, désactivez ces adresses (``[uvtools] enabled =
 false``).
 
-.. rubric:: Une action répond « Cette page n'est plus à jour. Rechargez-la et réessayez. » (erreur 400, ``token_refused``)
+Une action répond « Cette page n'est plus à jour. Rechargez-la et réessayez. » (erreur 400, ``token_refused``)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 La page était ouverte quand Meepearl a redémarré, ou le navigateur a mis fin à sa
 session. La page le remarque normalement, demande un nouveau jeton à Meepearl et
@@ -359,7 +376,8 @@ renvoie sa demande sans un mot. Si vous voyez ce message, rechargez la page. Un
 script n'a pas de page : il demande d'abord un jeton à ``/api/csrf_token``, et
 l'envoie dans l'en-tête ``X-CSRFToken`` avec le cookie qui l'accompagne.
 
-.. rubric:: Une demande est refusée comme trop grande (erreur 413, ``request_too_large``)
+Une demande est refusée comme trop grande (erreur 413, ``request_too_large``)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Seules les adresses auxquelles on envoie des fichiers (``/api/upload_file`` et
 ``/uvtools/upload/``) acceptent 512 Ko ou plus, ou des données dont la taille
@@ -368,21 +386,24 @@ envoie ailleurs n'approche cette taille. Un script qui envoie, même une petite
 demande, en morceaux (``Transfer-Encoding: chunked``) à une autre adresse est
 refusé aussi : faites-lui annoncer la longueur.
 
-.. rubric:: Un envoi s'arrête sans réponse
+Un envoi s'arrête sans réponse
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Meepearl ferme une connexion sur laquelle rien n'a bougé pendant une minute à une
 minute et demie : il n'y en a qu'un nombre limité, et une connexion qui reste
 suspendue en empêche d'autres d'entrer. Un téléphone qui se met en veille ou
 change de réseau au milieu d'un envoi le perd ; envoyez de nouveau le fichier.
 
-.. rubric:: Un fichier est refusé comme trop gros (erreur 413)
+Un fichier est refusé comme trop gros (erreur 413)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Les fichiers peuvent faire 2048 Mo au plus, depuis la page web comme depuis les
 trancheurs. Pour en accepter de plus gros, réglez ``max_upload_size_mb`` sous
 ``[http]`` dans ``/etc/meepearl/config.toml`` et redémarrez Meepearl. La réponse
 vient du serveur web lui-même, en texte brut.
 
-.. rubric:: Un fichier est refusé faute de place (erreur 507, ``upload_not_stored``)
+Un fichier est refusé faute de place (erreur 507, ``upload_not_stored``)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Pendant qu'il arrive, un fichier est gardé dans ``/var/tmp``, sur le disque du Raspberry Pi qui
 fait tourner Meepearl. Ce disque doit avoir la place pour le double de sa taille s'il vient de
@@ -404,7 +425,8 @@ Le même code avec l'erreur 500 veut dire que le fichier est bien arrivé et que
 disque USB que voit l'imprimante, où les fichiers sont enregistrés, n'avait pas
 la place pour lui : voir :ref:`help-make-room`.
 
-.. rubric:: Un dossier ne peut pas être créé (erreur 400, ``folder_too_deep``)
+Un dossier ne peut pas être créé (erreur 400, ``folder_too_deep``)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Les dossiers peuvent être imbriqués sur 16 niveaux. Créez le dossier plus haut.
 
@@ -416,7 +438,8 @@ trancheur.
 
 .. _help-not-printable:
 
-.. rubric:: Un fichier est dans la liste mais ne peut pas être imprimé
+Un fichier est dans la liste mais ne peut pas être imprimé
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Meepearl lit chaque fichier avant que la page web propose de l'imprimer. Un
 fichier qu'il ne comprend pas reste dans la liste sans l'action d'impression, de
@@ -455,7 +478,8 @@ absente ou endommagée.
 Impression
 ----------
 
-.. rubric:: Une impression ne peut pas être lancée (erreur 409)
+Une impression ne peut pas être lancée (erreur 409)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Meepearl ne lance pas d'impression tant que l'imprimante en signale une qui
 démarre, est en cours ou est en pause. Attendez qu'elle finisse, ou arrêtez-la
@@ -472,7 +496,8 @@ pas la distinguer d'une impression sur le point de commencer. L'API web répond
 Dans les deux cas, UVtools reçoit une erreur 409, et un trancheur qui utilise
 SDCP apprend que l'imprimante est occupée.
 
-.. rubric:: Le journal dit « File is not existed or empty »
+Le journal dit « File is not existed or empty »
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Quand vous lancez une impression, la page dit « L'imprimante n'a pas accepté la
 commande. Vérifiez qu'elle est allumée et bien reliée, par son câble ou par le
@@ -483,14 +508,16 @@ est dans la liste, envoyez-le de nouveau depuis le trancheur, puis relancez
 l'impression. Si l'imprimante ne trouve aucun des fichiers, voir « Disk init
 fail » plus haut.
 
-.. rubric:: Une impression s'arrête avant la fin
+Une impression s'arrête avant la fin
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 La cause habituelle est un fichier dont le transfert s'est arrêté en route : voir
 « Un fichier est dans la liste mais ne peut pas être imprimé » plus haut, et
 envoyez de nouveau le fichier. Si le même fichier s'arrête encore, regardez le
 journal (voir `Autres problèmes`_).
 
-.. rubric:: La page d'accueil montre l'avancement mais pas le nombre de couches
+La page d'accueil montre l'avancement mais pas le nombre de couches
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Quand une impression a été lancée depuis l'écran de l'imprimante avec un fichier
 que Meepearl ne trouve pas ou ne peut pas lire, la page d'accueil montre quand
@@ -503,7 +530,8 @@ Clés d'accès et connexion
 
 Pour savoir comment elles fonctionnent, voir :ref:`Clés d'accès`.
 
-.. rubric:: Le bouton « Utiliser une clé d'accès » n'est pas affiché
+Le bouton « Utiliser une clé d'accès » n'est pas affiché
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Le bouton ne s'affiche que lorsqu'un mot de passe est choisi, que Meepearl garde
 au moins une clé d'accès, que la page est ouverte au nom public de Meepearl, et
@@ -528,7 +556,8 @@ public pour vous connecter avec une clé d'accès, ou connectez-vous depuis le
 réseau local. » ou « Ce navigateur ne peut pas utiliser de clés d'accès :
 utilisez-en un autre, ou connectez-vous depuis le réseau local. »
 
-.. rubric:: « Depuis Internet, vous ne pouvez vous connecter à Meepearl qu'avec une clé d'accès. » (erreur 403, ``passkeys_only``)
+« Depuis Internet, vous ne pouvez vous connecter à Meepearl qu'avec une clé d'accès. » (erreur 403, ``passkeys_only``)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 « Clés d'accès seules depuis Internet » est activé : le mot de passe et le code à
 usage unique sont refusés depuis Internet. Connectez-vous avec une clé d'accès,
@@ -541,7 +570,8 @@ Cela abaisse la protection et n'est que rarement la seule issue : depuis chez
 vous, le mot de passe fonctionne toujours, et la marche à suivre après un
 téléphone perdu est dans :ref:`Téléphone perdu`.
 
-.. rubric:: « Cette clé d'accès n'a pas été acceptée. » (erreur 401, ``passkey_refused``)
+« Cette clé d'accès n'a pas été acceptée. » (erreur 401, ``passkey_refused``)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Meepearl dit la même chose quelle que soit la raison ; le journal la donne
 (``journalctl -u meepearl``). Les raisons habituelles : la clé a été supprimée
@@ -570,7 +600,8 @@ Connectez-vous autrement, supprimez-la dans les réglages et enregistrez-la à
 nouveau. » (erreur 401, ``passkey_copied``) est ce qu'il dit : voir
 :ref:`Les clés d'accès dans le journal des connexions`.
 
-.. rubric:: Une clé d'accès ne peut pas être ajoutée
+Une clé d'accès ne peut pas être ajoutée
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Sous **Réglages**, **Accès**, **Clés d'accès**, la page dit pourquoi :
 
@@ -616,7 +647,8 @@ un avertissement de certificat, donnez à Meepearl un certificat pour son nom pu
   utilisé dans les trois minutes qui ont suivi l'appui sur « Ajouter une clé
   d'accès » : appuyez de nouveau sur le bouton.
 
-.. rubric:: L'adresse que donne la page ne s'ouvre pas
+L'adresse que donne la page ne s'ouvre pas
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 L'adresse sous « Pour ajouter une clé d'accès, ouvrez cette page à l'adresse » est
 faite de ``public_name`` et de ``public_port`` (voir :doc:`internet`). Si le
@@ -640,7 +672,8 @@ donne alors l'adresse que Meepearl attend, sous forme de lien. Si elle ne s'ouvr
 pas, le port en est la raison : réglez ``public_port``, redémarrez Meepearl, et
 ajoutez de nouveau la clé depuis l'adresse que vous avez utilisée.
 
-.. rubric:: « … was left alone: it belongs to another account. » (ou « … it is reached through a link. ») après une commande du terminal
+« … was left alone: it belongs to another account. » (ou « … it is reached through a link. ») après une commande du terminal
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Affiché par ``meepearl set-password``, ``set-code``, ``reset-password``, ``reset-code`` ou
 ``reset-passkeys`` pour le dossier de secours (``~/.meepearl/state``, utilisé seulement par un
@@ -665,7 +698,8 @@ seul ce dossier n'a pas été touché), rien de plus n'est nécessaire. Pour le 
 Meepearl lit, la commande dit plutôt pourquoi sa page est fermée et ce qu'il faut faire. Voir
 :ref:`Quand une commande laisse un dossier intact`.
 
-.. rubric:: « La connexion depuis Internet avec le mot de passe est fermée, après trop de tentatives échouées… » à la connexion depuis Internet (erreur 403, ``code_locked``)
+« La connexion depuis Internet avec le mot de passe est fermée, après trop de tentatives échouées… » à la connexion depuis Internet (erreur 403, ``code_locked``)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Le message entier est « La connexion depuis Internet avec le mot de passe est fermée, après
 trop de tentatives échouées, jusqu'à ce que quelqu'un se connecte depuis le réseau local. Une
@@ -688,14 +722,16 @@ Entre-temps, une clé d'accès permet toujours de se connecter depuis Internet. 
 les mauvais codes n'étaient pas les vôtres, changez le mot de passe : celui qui
 les a envoyés le connaissait. Voir aussi :doc:`internet`.
 
-.. rubric:: « C'est la dernière clé d'accès… » quand on en supprime une (erreur 409, ``passkeys_only_last_key``)
+« C'est la dernière clé d'accès… » quand on en supprime une (erreur 409, ``passkeys_only_last_key``)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Le message entier est « C'est la dernière clé d'accès, et depuis Internet seules les clés
 d'accès permettent de se connecter. Désactivez d'abord cette option, ou ajoutez une autre
 clé. » Tant que « Clés d'accès seules depuis Internet » est activé, la dernière clé ne peut pas
 être supprimée : plus personne ne pourrait ensuite se connecter depuis Internet.
 
-.. rubric:: « L'ordinateur qui fait tourner Meepearl n'a pas accepté la commande. » (erreur 503, ``host_command_refused``)
+« L'ordinateur qui fait tourner Meepearl n'a pas accepté la commande. » (erreur 503, ``host_command_refused``)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Cela s'affiche quand on éteint ou redémarre le Raspberry Pi depuis la page :
 Meepearl n'a peut-être pas le droit de le faire. Sur une installation faite avec
@@ -771,7 +807,8 @@ Il s'agit de ``sudo meepearl-setup-pi --only firewall``, décrit sous :ref:`Un
 pare-feu pour Internet`. Quand le script refuse avant d'avoir rien changé, il le
 dit, et rien n'a été changé.
 
-.. rubric:: « A connection is open from… »
+« A connection is open from… »
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Le message entier nomme une adresse, et dit que le pare-feu la limiterait à la
 page de Meepearl : « new connections from there would be refused » (les
@@ -787,13 +824,15 @@ nouvelles connexions venant de là seraient refusées). Il y a trois cas :
   attendez que la connexion se soit fermée, ou fermez la redirection de ce port
   sur la box, puis relancez la commande.
 
-.. rubric:: « Another firewall manager (…) is in charge on this computer »
+« Another firewall manager (…) is in charge on this computer »
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Le message dit qu'un autre gestionnaire de pare-feu s'occupe de ce Raspberry Pi :
 ufw est activé, ou firewalld tourne. Le script vous demande d'y ajouter plutôt la
 règle de Meepearl : il ne met pas un second pare-feu à côté.
 
-.. rubric:: « nftables is not installed »
+« nftables is not installed »
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Le script dit « nftables is not installed: sudo apt install nftables, then run
 this again. » (nftables n'est pas installé : installez-le avec sudo apt install
@@ -803,7 +842,8 @@ nftables, puis relancez ceci). Faites-le :
 
    $ sudo apt install nftables
 
-.. rubric:: « No trial is waiting to be confirmed »
+« No trial is waiting to be confirmed »
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Vous avez lancé ``sudo meepearl-setup-pi --only firewall --confirm`` alors
 qu'aucun essai n'attendait : les 5 minutes sont écoulées, le Raspberry Pi a été
@@ -819,7 +859,8 @@ Là où le script dit « The firewall is already kept: nothing waits to be
 confirmed. » (le pare-feu est déjà gardé : rien n'attend d'être confirmé), le
 pare-feu a été confirmé auparavant : il n'y a rien de plus à faire.
 
-.. rubric:: « The 5-minute timer could not be started »
+« The 5-minute timer could not be started »
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Le message entier est « The 5-minute timer could not be started: the firewall
 was not loaded. » (le minuteur de cinq minutes n'a pas pu être lancé : le
@@ -839,7 +880,8 @@ donne la commande pour l'effacer :
 Relancez ensuite la partie pare-feu, et confirmez-la depuis une nouvelle session
 avant la fin des 5 minutes.
 
-.. rubric:: Le pare-feu est gardé mais n'est pas chargé
+Le pare-feu est gardé mais n'est pas chargé
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 ``meepearl check-internet`` dit « to do: the firewall is kept but not loaded: sudo
 systemctl restart meepearl-firewall.service and see: journalctl -u
@@ -855,7 +897,8 @@ deux :
 Le journal donne la raison. Vérifiez aussi les entrées sous ``[internet]`` dans
 ``/etc/meepearl/config.toml`` : chacune est une adresse ou un réseau.
 
-.. rubric:: Un programme chez vous se bloque ou est refusé quand il utilise le nom du Raspberry Pi
+Un programme chez vous se bloque ou est refusé quand il utilise le nom du Raspberry Pi
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Le programme a joint le Raspberry Pi par son adresse IPv6 d'Internet, que le
 pare-feu traite comme Internet : seule la page de Meepearl y répond, et tout le
@@ -869,6 +912,9 @@ meepearl-setup-pi --only firewall``, et confirmez-le. Voir :doc:`internet`.
 
 Demander de l'aide
 ------------------
+
+Aucune assistance n'est fournie : un ticket est le bienvenu, mais peut rester sans réponse (voir la
+note en haut de :doc:`install`).
 
 Quand l'imprimante ne répond pas ou refuse un fichier, ouvrez **Réglages**, **Ordinateur**, et
 allez à **Diagnostic** (la page d'accueil y renvoie quand l'imprimante ne répond pas ; voir

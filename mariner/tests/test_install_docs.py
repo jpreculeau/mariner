@@ -239,12 +239,23 @@ class InstallDocumentationTest(TestCase):
             blocks = text_of(page).split("\n\n")
             expect((page, _flat(blocks[1])[:10])).to_equal((page, "By the end"))
 
-    def test_the_note_that_it_is_as_is_stays(self) -> None:
-        text = _flat(text_of(INSTALL))
-        expect('This software is provided "as is", without warranty' in text).to_equal(
-            True
-        )
-        expect("Use at your own risk." in text).to_equal(True)
+    def test_the_note_on_warranty_and_support_stays(self) -> None:
+        said = {
+            "install.rst": (
+                "as is, without warranty of any kind",
+                "at your own risk",
+                "No support is provided",
+            ),
+            "fr/install.rst": (
+                "en l'état, sans garantie d'aucune sorte",
+                "sous votre seule responsabilité",
+                "Aucune assistance n'est fournie",
+            ),
+        }
+        for page, phrases in said.items():
+            text = _flat((DOCS / page).read_text())
+            missing = [phrase for phrase in phrases if phrase not in text]
+            expect((page, missing)).to_equal((page, []))
 
     def test_docker_is_told_to_listen_over_ipv4_alone(self) -> None:
         # Else who comes over IPv6 passes for a computer of the house.

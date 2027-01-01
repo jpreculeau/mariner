@@ -487,6 +487,7 @@ class FirewallDocumentationTest(TestCase):
 
     def test_the_troubleshooting_page_has_its_entries(self) -> None:
         section = _section("troubleshooting.rst", TROUBLE)
+        titles = re.findall(r"^(.+)\n~+$", section, re.M)
         for entry in (
             "A connection is open from",
             "Another firewall manager",
@@ -496,9 +497,8 @@ class FirewallDocumentationTest(TestCase):
             "The firewall is kept but not loaded",
             "A program at home hangs or is refused when it uses the computer's name",
         ):
-            expect((entry, ".. rubric:: " in section and entry in section)).to_equal(
-                (entry, True)
-            )
+            among = any(entry in title for title in titles)
+            expect((entry, among)).to_equal((entry, True))
         flat = _flat(section)
         for sentence in (
             "the computer was restarted, or none was started",

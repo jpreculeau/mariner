@@ -4,7 +4,8 @@ Troubleshooting
 Common Issues
 -------------
 
-.. rubric:: Meepearl is not running after installation
+Meepearl is not running after installation
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 A new installation of the package does not start Meepearl: it starts once its password is
 chosen. Until then, ``systemctl status meepearl`` shows it ``inactive`` and ``disabled``, and
@@ -16,7 +17,8 @@ given to ``ssh``, add ``-t``.
 An upgrade starts again a Meepearl that was running, and leaves a stopped one stopped. Where no
 password was chosen yet, it says how to choose one (``sudo meepearl set-password``).
 
-.. rubric:: Slow WiFi
+Slow WiFi
+~~~~~~~~~
 
 If uploads or the page are slow:
 
@@ -32,7 +34,8 @@ If uploads or the page are slow:
 
 .. _help-under-voltage:
 
-.. rubric:: The power supply weakened during a print
+The power supply weakened during a print
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 The home page and, if it is linked, Home Assistant say so when the computer Meepearl runs on
 goes under voltage while a print is under way. If it goes off or restarts, the printer no longer
@@ -53,7 +56,8 @@ Only a Raspberry Pi says when it is under voltage. Prints have to be followed: s
 off all at once has no time to note anything, and after a restart in the middle of a print the
 page says **At least** so many times. Not seen on a real under-voltage yet.
 
-.. rubric:: Disk init fail
+Disk init fail
+~~~~~~~~~~~~~~
 
 If the printer answers ``//Disk init fail!\r\n``, it does not see the virtual drive the
 Raspberry Pi shares: USB gadget mode is not set up properly. Go through :ref:`USB Gadget Setup`
@@ -73,12 +77,14 @@ The usual causes:
   <https://en.wikipedia.org/wiki/Raspberry_Pi#Specifications>`_.
 
 
-.. rubric:: No such file or directory: /dev/serial0
+No such file or directory: /dev/serial0
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 This line, in the log of the ``meepearl`` service (``journalctl -u meepearl``), means that
 the serial port is not set up: see :ref:`Setting up the serial port`.
 
-.. rubric:: Meepearl does not start: a port is in use
+Meepearl does not start: a port is in use
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 When another program already uses a port Meepearl needs (the one under
 ``[http]``, and the one under ``[https]`` where the page is served over
@@ -96,7 +102,8 @@ Meepearl is changed under ``[http]`` or ``[https]`` in
 The same line, with "needs rights Meepearl is not given" in it, is written
 when the port set is under 1024: choose 1024 or above.
 
-.. rubric:: A line says a settings file "is not read"
+A line says a settings file "is not read"
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 A line such as "/etc/meepearl/config.d/10-name.toml is not read: it does not belong to root"
 names a file of ``/etc/meepearl/config.d`` that was left out; Meepearl started with the rest.
@@ -111,7 +118,8 @@ with ``sudo systemctl restart meepearl``.
 File Names
 ----------
 
-.. rubric:: An upload is refused with error 400
+An upload is refused with error 400
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Meepearl stores a file under the name it was given, so that the same name
 works for listing, printing and deleting. Spaces, accents, parentheses and
@@ -140,7 +148,8 @@ Meepearl can print, when a folder already has that name, or when the name is
 one Meepearl keeps for transfers in progress (``.upload-<random>.part`` and
 ``.sdcp_uploads``, in upper or lower case).
 
-.. rubric:: Replacing a file
+Replacing a file
+~~~~~~~~~~~~~~~~
 
 Uploading a file whose name already exists replaces it. The new file is first
 written under a temporary name (``.upload-<random>.part``), which the file
@@ -150,7 +159,8 @@ are assembled the same way, in a ``.sdcp_uploads`` folder that the file lists
 do not show either. Anything of the kind left behind by a power cut is
 removed the next time Meepearl starts.
 
-.. rubric:: A file cannot be replaced or deleted (error 409)
+A file cannot be replaced or deleted (error 409)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 The printer reads its file layer by layer for the whole print. Meepearl
 therefore changes an existing file only when the printer confirms it is not
@@ -188,7 +198,8 @@ and from a slicer sending over the network alike:
 In all five cases a file can still be stored under a **new name**, since
 nothing can be reading a file that does not exist yet.
 
-.. rubric:: Changing a file while the printer is switched off
+Changing a file while the printer is switched off
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 A printer that is switched off cannot say that it is not printing, so the
 last refusal above also applies when the printer is off on purpose. That
@@ -211,7 +222,8 @@ refusal, and no other, can be lifted:
   so for them the refusal stands. Use the web interface, or store the file
   under a new name.
 
-.. rubric:: What clients receive
+What clients receive
+~~~~~~~~~~~~~~~~~~~~
 
 The web interface shows the reason in a notification. The web API answers
 with status 409 and a JSON body:
@@ -234,7 +246,8 @@ being uploaded into that folder through another interface at that moment.
    from being changed by other means, such as another computer writing to the
    same storage.
 
-.. rubric:: A transfer from a slicer is refused or disappears
+A transfer from a slicer is refused or disappears
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Slicers send a file over the network (SDCP) in pieces. Meepearl keeps the
 pieces of each transfer apart by the address of the computer that sends them
@@ -256,7 +269,8 @@ told apart: the second one to start takes over, and pieces still arriving
 from the first can end up in its file. Slicers that ask for the checksum to be verified
 are protected: the file is then refused.
 
-.. rubric:: Meepearl answers "Name Not Allowed" (error 403, ``host_not_allowed``)
+Meepearl answers "Name Not Allowed" (error 403, ``host_not_allowed``)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Meepearl answers to its IP address and to names of the kind used on a local network: a single
 word such as ``meepearl``, the name of the computer it runs on, or a name ending in ``.local``,
@@ -277,7 +291,8 @@ for slicers ask for none. So add a name only if it is one
 you, your router or your VPN gave the printer; if you landed on this error
 from a link and do not know the name, leave the setting alone.
 
-.. rubric:: A request is refused as coming from another site (error 403, ``cross_site_request``)
+A request is refused as coming from another site (error 403, ``cross_site_request``)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 For this refusal, the one before and the one after, Meepearl's log says who was refused
 and what the request said of itself (``journalctl -u meepearl``), once a
@@ -307,7 +322,8 @@ another port is another program.
 Meepearl is not shown inside another page, a dashboard for instance: a page able
 to do that could lay its own buttons over Meepearl's.
 
-.. rubric:: A slicer address is refused to a browser or a script (error 403, ``browser_not_served``)
+A slicer address is refused to a browser or a script (error 403, ``browser_not_served``)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 The addresses under ``/uvtools`` are for slicers. They act on a plain
 request, which any page can have a browser send by a link or a picture, so
@@ -326,7 +342,8 @@ This keeps out the programs known to follow a page's links. It is not a
 lock: if the printer's network holds devices or people you do not trust,
 switch these addresses off (``[uvtools] enabled = false``).
 
-.. rubric:: An action answers "Page Out Of Date" (error 400, ``token_refused``)
+An action answers "Page Out Of Date" (error 400, ``token_refused``)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 The page was open when Meepearl restarted, or the browser ended its
 session. The page normally notices, asks Meepearl for a new token and sends
@@ -335,7 +352,8 @@ page. A script has no page: it asks ``/api/csrf_token`` for a token first,
 and sends it in the ``X-CSRFToken`` header with the cookie that came with
 it.
 
-.. rubric:: A request is refused as too large (error 413, ``request_too_large``)
+A request is refused as too large (error 413, ``request_too_large``)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Only the addresses files are sent to (``/api/upload_file`` and
 ``/uvtools/upload/``) take 512 KB or more, or data whose size is not
@@ -344,21 +362,24 @@ that size. A script that sends even a small request in pieces
 (``Transfer-Encoding: chunked``) to another address is refused too: have it
 say the length.
 
-.. rubric:: An upload stops without an answer
+An upload stops without an answer
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Meepearl closes a connection on which nothing has moved for a minute to a
 minute and a half: there are only so many, and one that hangs keeps others
 out. A phone that goes to sleep or changes network in the middle of an
 upload loses it; send the file again.
 
-.. rubric:: A file is refused as too large (error 413)
+A file is refused as too large (error 413)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Files can be 2048 MB at most, from the web page and from slicers. To accept
 larger ones, set ``max_upload_size_mb`` under ``[http]`` in
 ``/etc/meepearl/config.toml`` and restart Meepearl. The answer comes from the
 web server itself, as plain text.
 
-.. rubric:: A file is refused for want of room (error 507, ``upload_not_stored``)
+A file is refused for want of room (error 507, ``upload_not_stored``)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 While it arrives, a file is kept in ``/var/tmp``, on the drive of the computer Meepearl runs
 on. That drive needs room for twice the file's size when it comes from the web page, for its
@@ -378,7 +399,8 @@ where ``/tmp`` is held in memory there is little room in it.
 The same code with error 500 means the file did arrive and the printer's
 drive, where files are stored, had no room for it: see :ref:`help-make-room`.
 
-.. rubric:: A folder cannot be made (error 400, ``folder_too_deep``)
+A folder cannot be made (error 400, ``folder_too_deep``)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Folders can be nested 16 deep. Make the folder higher up.
 
@@ -389,7 +411,8 @@ deleted from a slicer.
 
 .. _help-not-printable:
 
-.. rubric:: A file is listed but cannot be printed
+A file is listed but cannot be printed
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Meepearl reads each file before the web page offers to print it. A file it
 cannot make sense of stays in the list without the print action, so that it
@@ -428,7 +451,8 @@ missing or damaged.
 Printing
 --------
 
-.. rubric:: A print cannot be started (error 409)
+A print cannot be started (error 409)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Meepearl does not start a print while the printer reports one that is
 starting, running or paused. Wait for it to finish, or stop it first. The
@@ -445,7 +469,8 @@ is about to begin. The web API answers 409 with the code
 In both cases UVtools receives a 409, and a slicer using SDCP is told that
 the printer is busy.
 
-.. rubric:: The log says "File is not existed or empty"
+The log says "File is not existed or empty"
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 When you start a print, the page says "The printer did not accept the command.
 Check that it is switched on, and connected by its cable or the network.", and the log
@@ -454,13 +479,15 @@ the printer did not find the file on its drive, or found nothing in it. Check
 that the file is in the list, send it again from the slicer, then start the
 print again. If the printer finds none of the files, see "Disk init fail" above.
 
-.. rubric:: A print stops before its end
+A print stops before its end
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 The usual cause is a file whose transfer stopped part of the way: see "A file is
 listed but cannot be printed" above, and send the file again. If the same file
 stops again, look at the log (see `Other Issues`_).
 
-.. rubric:: The home page shows progress but no layer count
+The home page shows progress but no layer count
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 When a print was started from the printer's own screen with a file Meepearl
 cannot find or cannot read, the home page still shows the state and a
@@ -473,7 +500,8 @@ Access keys and signing in
 
 See :ref:`Access keys` for how they work.
 
-.. rubric:: The button "Use an access key" is not shown
+The button "Use an access key" is not shown
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 The button shows only when a password is chosen, Meepearl keeps at least one
 access key, the page is open at Meepearl's public name, and the browser can
@@ -496,7 +524,8 @@ local network.", "Open Meepearl at its public name to sign in with an access
 key, or sign in from the local network." or "This browser cannot use access
 keys: use another browser, or sign in from the local network."
 
-.. rubric:: "From the Internet, you can sign in to Meepearl only with an access key." (error 403, ``passkeys_only``)
+"From the Internet, you can sign in to Meepearl only with an access key." (error 403, ``passkeys_only``)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 "Only access keys from the Internet" is on: the password and the one-time
 code are refused from the Internet. Sign in with an access key, or from the
@@ -508,7 +537,8 @@ the computer Meepearl runs on turns it off and removes every key. That lowers
 the protection and is rarely the only way out: from home, the password still
 works, and the way to go on after a lost phone is in :ref:`Lost phone`.
 
-.. rubric:: "This access key was not accepted." (error 401, ``passkey_refused``)
+"This access key was not accepted." (error 401, ``passkey_refused``)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Meepearl says the same whatever the reason; the log gives it
 (``journalctl -u meepearl``). The usual ones: the key was removed from
@@ -534,7 +564,8 @@ later, or sign in from the local network." (the password form says it in its own
 Sign in another way, remove it in Settings and register it again." (error 401,
 ``passkey_copied``) is as it says: see :ref:`Access keys in the journal`.
 
-.. rubric:: An access key cannot be added
+An access key cannot be added
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Under **Settings**, **Access**, **Access keys**, the page says why:
 
@@ -577,7 +608,8 @@ public name (see :doc:`https`). Also:
   changed meanwhile. Start again." The device was not used within three
   minutes of pressing "Add an access key": press the button again.
 
-.. rubric:: The address the page gives does not open
+The address the page gives does not open
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 The address under "To add an access key, open this page at" is made of
 ``public_name`` and ``public_port`` (see :doc:`internet`). If the browser
@@ -600,7 +632,8 @@ The page then gives the address Meepearl expects, as a link. If it does not
 open, the port is the reason: set ``public_port``, restart Meepearl, and add
 the key again from the address you used.
 
-.. rubric:: "… was left alone: it belongs to another account." (or "… it is reached through a link.") from a terminal command
+"… was left alone: it belongs to another account." (or "… it is reached through a link.") from a terminal command
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Printed by ``meepearl set-password``, ``set-code``, ``reset-password``, ``reset-code`` or
 ``reset-passkeys`` for the spare folder (``~/.meepearl/state``, used by a Meepearl run by hand
@@ -623,7 +656,8 @@ done: only that folder was not touched.", nothing more is needed. For the folder
 reads, the command says instead why its page is shut and what to do. See :ref:`When a command
 leaves a folder alone`.
 
-.. rubric:: "Signing in from the Internet with the password is closed, after too many failed attempts…" when signing in from the Internet (error 403, ``code_locked``)
+"Signing in from the Internet with the password is closed, after too many failed attempts…" when signing in from the Internet (error 403, ``code_locked``)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 The whole message is "Signing in from the Internet with the password is closed, after too many
 failed attempts, until somebody signs in from the local network. You can still sign in with an
@@ -645,13 +679,15 @@ Meanwhile you can still sign in from the Internet with an access key. Unless the
 codes were your own, change the password: whoever sent them knew it. See also
 :doc:`internet`.
 
-.. rubric:: "This is the last access key…" when removing one (error 409, ``passkeys_only_last_key``)
+"This is the last access key…" when removing one (error 409, ``passkeys_only_last_key``)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 The whole message is "This is the last access key, and only access keys can sign in from the
 Internet. Turn that off first, or add another key." While "Only access keys from the Internet"
 is on, the last key cannot be removed: nobody could sign in from the Internet afterwards.
 
-.. rubric:: "The computer Meepearl runs on did not accept the command. Meepearl may not have the right to stop or restart it." (error 503, ``host_command_refused``)
+"The computer Meepearl runs on did not accept the command. Meepearl may not have the right to stop or restart it." (error 503, ``host_command_refused``)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 This appears when shutting down or restarting the computer from the page. On
 an installation from the package, the account Meepearl runs under is given the
@@ -718,7 +754,8 @@ This is about ``sudo meepearl-setup-pi --only firewall``, described under
 :ref:`A firewall for the Internet`. When the script refuses before it has
 changed anything, it says so, and nothing was changed.
 
-.. rubric:: "A connection is open from…"
+"A connection is open from…"
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 The whole message names an address, and says that the firewall would limit
 it to Meepearl's page: new connections from there would be refused. There are
@@ -733,12 +770,14 @@ three cases:
   has closed, or close the router's forwarding of that port, then run the
   command again.
 
-.. rubric:: "Another firewall manager (…) is in charge on this computer"
+"Another firewall manager (…) is in charge on this computer"
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 ufw is turned on, or firewalld is running. The script asks you to add
 Meepearl's rule there instead: it does not put a second firewall beside it.
 
-.. rubric:: "nftables is not installed"
+"nftables is not installed"
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 The script says "nftables is not installed: sudo apt install nftables, then
 run this again." Do that:
@@ -747,7 +786,8 @@ run this again." Do that:
 
    $ sudo apt install nftables
 
-.. rubric:: "No trial is waiting to be confirmed"
+"No trial is waiting to be confirmed"
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 You ran ``sudo meepearl-setup-pi --only firewall --confirm`` when no trial
 was waiting: the 5 minutes are over, the computer was restarted, or none was
@@ -761,7 +801,8 @@ again, and confirm it from a new session before the 5 minutes end:
 Where the script says "The firewall is already kept: nothing waits to be
 confirmed.", the firewall was confirmed before: there is nothing more to do.
 
-.. rubric:: "The 5-minute timer could not be started"
+"The 5-minute timer could not be started"
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 The whole message is "The 5-minute timer could not be started: the firewall was
 not loaded." Without that timer no trial is made. If you had already kept a
@@ -778,7 +819,8 @@ the script gives the command to clear it:
 Then run the firewall part again, and confirm it from a new session before the 5
 minutes are over.
 
-.. rubric:: The firewall is kept but not loaded
+The firewall is kept but not loaded
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 ``meepearl check-internet`` says "to do: the firewall is kept but not loaded:
 sudo systemctl restart meepearl-firewall.service and see: journalctl -u
@@ -792,7 +834,8 @@ meepearl-firewall.service". Do both:
 The journal gives the reason. Check also the entries under ``[internet]``
 in ``/etc/meepearl/config.toml``: each is an address or a network.
 
-.. rubric:: A program at home hangs or is refused when it uses the computer's name
+A program at home hangs or is refused when it uses the computer's name
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 The program reached this computer by its IPv6 Internet address, which the
 firewall treats as the Internet: only Meepearl's page answers there, and
@@ -806,6 +849,9 @@ again, and confirm it. See :doc:`internet`.
 
 Asking for help
 ---------------
+
+No support is provided: an issue is welcome, but may get no answer (see the note at the top of
+:doc:`install`).
 
 When the printer does not answer or refuses a file, open **Settings**, **Computer**, and go to
 **Diagnostics** (the home page links to it when the printer does not answer; see

@@ -28,7 +28,8 @@ What they show and what they can do
    * - Files
      - Listed; the details of a file say how long it takes. Not sent, moved nor deleted from there.
    * - Pause, resume, stop
-     - Yes.
+     - Yes, except for a printer that Meepearl only watches (see
+       :ref:`Printers reached over the network`).
    * - Start a print
      - No. Meepearl's page first asks whether the plate is empty and what the print has to wait
        for; an application would skip that.

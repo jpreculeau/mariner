@@ -21,6 +21,9 @@ Le câblage est la partie délicate : un fil sur la mauvaise broche peut détru
 Raspberry Pi. Avec une imprimante que Meepearl peut piloter par le réseau, il n'y a rien à
 ouvrir ni à câbler (voir ci-dessous).
 
+Tout cela, câblage compris, se fait sous votre seule responsabilité, sans garantie ni
+assistance : voir la note en haut de :doc:`install`.
+
 L'imprimante
 ------------
 

@@ -21,6 +21,9 @@ The wiring is the delicate part: a wire on the wrong pin can destroy the Raspber
 With a printer that Meepearl can drive over the network, there is nothing to open and
 nothing to wire (see below).
 
+All of it, the wiring included, is done at your own risk, without warranty or
+support: see the note at the top of :doc:`install`.
+
 The printer
 -----------
 
