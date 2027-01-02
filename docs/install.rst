@@ -10,8 +10,8 @@ except ``scp``, which runs on your computer.
    **No warranty, no support.**
    Meepearl is free software, given at no cost and as is, without warranty of any kind. You install
    and use it at your own risk, including for any damage to the printer, to the equipment linked to
-   it, to your prints or to your data. To the fullest extent permitted by applicable law, its authors
-   and contributors, those of Mariner included, cannot be held liable for such damage; nothing
+   it, to your prints or to your data. To the fullest extent permitted by applicable law, the
+   authors and contributors of Meepearl cannot be held liable for such damage; nothing
    here excludes a warranty or a liability that the law does not allow to be excluded.
 
    No support is provided: issues are welcome, with no commitment to answer or to fix. The
